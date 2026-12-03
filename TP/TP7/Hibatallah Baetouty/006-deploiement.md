@@ -1,6 +1,6 @@
 # ADR 006 : déployer MaintAI par une image publiée sur ghcr.io et un .env
 
-Date : 03/12/2026 · Auteurs : Hibatallah Baetouty (groupe G1)
+Date : 03/12/2026 · Auteurs : Hibatallah Baetouty (groupe G1) temps:12:15
 
 ## Contexte
 MaintAI doit tourner sur un PC de déploiement qui n'a ni Python ni le code source, et la version en service doit être une version testée, qu'on peut remplacer par la précédente en une minute. Jusqu'au TP6, l'image n'existait que sur le PC qui l'avait construite.
