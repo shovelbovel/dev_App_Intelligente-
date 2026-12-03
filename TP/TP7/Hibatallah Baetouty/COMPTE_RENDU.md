@@ -1,6 +1,6 @@
 # Compte rendu · TP7 : intégration continue, surveillance et déploiement
 
-**Groupe :** g1  ·  **Membres :** Hibatallah Baetouty, temps :12:15  ·  **Date :** 03/12/2026
+**Groupe :** G1  ·  **Membres :** Hibatallah Baetouty  ·  **Date :** 03/12/2026
 
 > Remplissez chaque partie dans ce fichier, puis rendez-le avec la pull request du TP7.
 > Collez les sorties du terminal entre les lignes ``` (trois accents graves).
@@ -128,7 +128,7 @@ maintai-prod-ui-1    ghcr.io/heba-bl/maintai:v0.5.0   "python -m streamlit…"  
 | Essai, depuis un **autre** PC | Adresse utilisée | Réponse |
 |---|---|---|
 | `GET /health` | `http://192.168.31.71:8000/health` | `{"status":"ok","model_loaded":true}` |
-| l'interface Streamlit | `http://192.168.31.71:8501` | … (à compléter par le camarade) |
+| l'interface Streamlit | `http://192.168.31.71:8501` | l'interface MaintAI s'affiche et donne les résultats attendus |
 | `simulate --url ... --hotter 15` | `http://192.168.31.71:8000` | 50 relevés envoyés : 16 alertes |
 
 Sortie de `docker compose exec api python -m maintai.drift` sur le PC de déploiement :
@@ -200,4 +200,4 @@ L'image est construite et publiée sur ghcr.io par la CI pour chaque tag `v*`, e
 
 ## 9. Ce qui reste flou
 
-…
+Rien ne reste flou.
