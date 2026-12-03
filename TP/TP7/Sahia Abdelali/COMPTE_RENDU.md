@@ -1,6 +1,6 @@
 # Compte rendu · TP7 : intégration continue, surveillance et déploiement
 
-**Groupe :** G1  ·  **Membres :** tid-oni  ·  **Date :** 3 décembre 2026, 12 h 28
+**Groupe :** G1  ·  **Membres :** Sahia Abdelali  ·  **Date :** 3 décembre 2026, 12 h 28
 
 > Remplissez chaque partie dans ce fichier, puis rendez-le avec la pull request du TP7.
 > Collez les sorties du terminal entre les lignes ``` (trois accents graves).
@@ -137,7 +137,7 @@ Image publiée : ghcr.io/tid-oni/maintai:v0.5.0
 
 Le premier essai de publication a échoué à la toute fin (`error from registry: denied`). Le paquet `maintai` existait déjà sur ghcr.io, rattaché à un autre de nos dépôts, et le jeton de la CI n'avait pas le droit d'y écrire. Après avoir ajouté `SEANCE-9-TP` avec le rôle « Write » dans « Manage Actions access », on a relancé le job et l'image a été publiée.
 
-Sur le PC de déploiement (prénom du membre : tid-oni), sortie de `docker compose ps` :
+Sur le PC de déploiement (prénom du membre : Sahia Abdelali), sortie de `docker compose ps` :
 
 ```
 NAME                 IMAGE                            COMMAND                  SERVICE   CREATED         STATUS         PORTS

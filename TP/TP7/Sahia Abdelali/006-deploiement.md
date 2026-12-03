@@ -1,6 +1,6 @@
 # ADR 006 : déployer MaintAI depuis une image publiée par la CI
 
-Date : 03/12/2026 · Auteurs : tid-oni (G1)
+Date : 03/12/2026 · Auteurs : Sahia Abdelali (G1)
 
 ## Contexte
 MaintAI doit tourner sur le PC d'un membre du groupe qui n'a que Docker : ni Python, ni le code source, ni Git.
