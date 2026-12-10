@@ -1,6 +1,6 @@
 # Compte rendu · TP8, partie 1 : un LLM dans MaintAI, et la recherche par le sens
 
-**Groupe :** G1  ·  **Membres :** HIBATALLLAH BAETOUTY  ·  **Date :** 10/12/2026
+**Groupe :** G1  ·  **Membres :** HIBATALLLAH BAETOUTY  ·  **Date :** 10/12/2026 **Temps:** 12:00
 
 ---
 
