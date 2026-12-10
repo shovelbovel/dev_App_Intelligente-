@@ -1,6 +1,6 @@
 # ADR 007 : taille des morceaux de l'index de recherche
 
-Date : 10/12/2026 · Auteurs : Hibatallah BAETOUTY
+Date : 10/12/2026 · Auteurs : Hibatallah BAETOUTY **Temps:** 12:00
 
 ## Contexte
 La recherche par le sens découpe les 17 documents du corpus (2367 mots) en morceaux, puis compare chaque morceau à la question. La taille des morceaux décide à la fois de la qualité de la recherche (hit@1, hit@3 sur les 15 questions de `rag_eval/questions.jsonl`) et de la quantité de texte que le LLM devra lire en séance 11.
