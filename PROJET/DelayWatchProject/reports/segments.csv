@@ -1,0 +1,21 @@
+market,shipping_mode,late_rate,mean_delay,volume,log_volume,cluster
+Africa,First Class,1.0,1.0,493,6.2025,3
+Africa,Same Day,0.4802,0.4802,202,5.3132,2
+Africa,Second Class,0.8109,2.0214,608,6.4118,1
+Africa,Standard Class,0.4003,0.005,1991,7.5969,0
+Europe,First Class,1.0,1.0,1452,7.2814,3
+Europe,Same Day,0.4268,0.4268,478,6.1717,2
+Europe,Second Class,0.8,2.0123,1790,7.4905,1
+Europe,Standard Class,0.4009,-0.0071,5470,8.6072,0
+LATAM,First Class,1.0,1.0,1232,7.1172,3
+LATAM,Same Day,0.515,0.515,433,6.073,2
+LATAM,Second Class,0.799,2.0,1592,7.3734,1
+LATAM,Standard Class,0.3955,-0.0081,4946,8.5065,0
+Pacific Asia,First Class,1.0,1.0,1687,7.4313,3
+Pacific Asia,Same Day,0.4446,0.4446,596,6.3919,2
+Pacific Asia,Second Class,0.8024,1.9991,2191,7.6926,1
+Pacific Asia,Standard Class,0.4043,0.0084,6649,8.8024,0
+USCA,First Class,1.0,1.0,1271,7.1483,3
+USCA,Same Day,0.4582,0.4582,443,6.0958,2
+USCA,Second Class,0.7988,1.9975,1605,7.3815,1
+USCA,Standard Class,0.4003,0.0041,4821,8.4809,0

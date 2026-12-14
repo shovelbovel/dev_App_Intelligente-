@@ -1,0 +1,155 @@
+# Pipeline DVC de DelayWatch : `dvc repro` rejoue les étapes dont les entrées ont changé.
+# Les chemins viennent de params.yaml (interpolation ${...}).
+stages:
+  ingest:
+    cmd: python -m delaywatch.data.ingest
+    deps:
+      - ${data.raw_path}
+      - delaywatch/data/ingest.py
+      - delaywatch/config.py
+    params:
+      - data
+    outs:
+      - ${data.processed_dir}/clean_items.parquet
+    metrics:
+      - ${data.processed_dir}/ingest_report.json:
+          cache: false
+
+  preprocess:
+    cmd: python -m delaywatch.data.preprocess
+    deps:
+      - ${data.processed_dir}/clean_items.parquet
+      - delaywatch/data/preprocess.py
+      - delaywatch/data/features.py
+    params:
+      - data.date_format
+    outs:
+      - ${data.processed_dir}/orders.parquet
+
+  split:
+    cmd: python -m delaywatch.data.split
+    deps:
+      - ${data.processed_dir}/orders.parquet
+      - delaywatch/data/split.py
+    params:
+      - split
+    outs:
+      - ${data.processed_dir}/train.parquet
+      - ${data.processed_dir}/val.parquet
+      - ${data.processed_dir}/test.parquet
+    metrics:
+      - ${data.processed_dir}/split_report.json:
+          cache: false
+
+  train_classifier:
+    cmd: python -m delaywatch.models.train_classifier --variant all
+    deps:
+      - ${data.processed_dir}/train.parquet
+      - ${data.processed_dir}/val.parquet
+      - delaywatch/models/train_classifier.py
+      - delaywatch/models/baselines.py
+      - delaywatch/models/threshold.py
+      - delaywatch/data/features.py
+    params:
+      - seed
+      - model.classifier_candidates
+      - model.classifier_params
+      - threshold
+      - baseline_b
+    outs:
+      - ${paths.models_dir}/classifier_A.joblib
+      - ${paths.models_dir}/classifier_B.joblib
+      - ${paths.models_dir}/background_A.parquet
+      - ${paths.models_dir}/background_B.parquet
+      - ${paths.models_dir}/candidates_classifier
+      - ${paths.models_dir}/classifier_info.json:
+          cache: false
+    plots:
+      - ${paths.reports_dir}/figures/threshold_curve_A.png:
+          cache: false
+      - ${paths.reports_dir}/figures/threshold_curve_B.png:
+          cache: false
+
+  train_regressor:
+    cmd: python -m delaywatch.models.train_regressor
+    deps:
+      - ${data.processed_dir}/train.parquet
+      - ${data.processed_dir}/val.parquet
+      - delaywatch/models/train_regressor.py
+      - delaywatch/models/baselines.py
+      - delaywatch/data/features.py
+    params:
+      - seed
+      - model.regressor_candidates
+      - model.regressor_params
+    outs:
+      - ${paths.models_dir}/regressor_A.joblib
+      - ${paths.models_dir}/background_regressor_A.parquet
+      - ${paths.models_dir}/candidates_regressor
+      - ${paths.models_dir}/regressor_info.json:
+          cache: false
+
+  model_info:
+    cmd: python -m delaywatch.tracking --write-model-info
+    deps:
+      - ${paths.models_dir}/classifier_info.json
+      - ${paths.models_dir}/regressor_info.json
+      - delaywatch/tracking.py
+    outs:
+      - ${paths.models_dir}/model_info.json:
+          cache: false
+
+  cluster:
+    cmd: python -m delaywatch.models.clustering
+    deps:
+      - ${data.processed_dir}/train.parquet
+      - delaywatch/models/clustering.py
+    params:
+      - clustering
+      - seed
+    outs:
+      - ${paths.reports_dir}/segments.csv:
+          cache: false
+    metrics:
+      - ${paths.reports_dir}/segments.json:
+          cache: false
+    plots:
+      - ${paths.reports_dir}/figures/segments.png:
+          cache: false
+
+  evaluate:
+    cmd: python -m delaywatch.models.evaluate
+    deps:
+      - ${data.processed_dir}/train.parquet
+      - ${data.processed_dir}/test.parquet
+      - ${paths.models_dir}/classifier_A.joblib
+      - ${paths.models_dir}/classifier_B.joblib
+      - ${paths.models_dir}/candidates_classifier
+      - ${paths.models_dir}/candidates_regressor
+      - ${paths.models_dir}/classifier_info.json
+      - ${paths.models_dir}/regressor_info.json
+      - delaywatch/models/evaluate.py
+      - delaywatch/models/explain.py
+    params:
+      - acceptance
+    outs:
+      - ${paths.reports_dir}/importance_A.csv:
+          cache: false
+      - ${paths.reports_dir}/importance_B.csv:
+          cache: false
+    metrics:
+      - ${paths.reports_dir}/metrics.json:
+          cache: false
+      - ${paths.reports_dir}/acceptance.json:
+          cache: false
+    plots:
+      - ${paths.reports_dir}/figures/confusion_matrices.png:
+          cache: false
+      - ${paths.reports_dir}/figures/roc_curves.png:
+          cache: false
+      - ${paths.reports_dir}/figures/f1_by_market.png:
+          cache: false
+      - ${paths.reports_dir}/figures/importance_A.png:
+          cache: false
+      - ${paths.reports_dir}/figures/importance_B.png:
+          cache: false

@@ -1,0 +1,8 @@
+# Fichiers ignorés par DVC (caches et fichiers temporaires)
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*.tmp
+*.swp
+.DS_Store
+Thumbs.db

@@ -1,0 +1,389 @@
+schema: '2.0'
+stages:
+  ingest:
+    cmd: python -m delaywatch.data.ingest
+    deps:
+    - path: data/raw/DataCoSupplyChainDataset.csv
+      hash: md5
+      md5: 354eb3cd362619ef120ca2201337ae92
+      size: 95910149
+    - path: delaywatch/config.py
+      hash: md5
+      md5: e5869f724fa9cb831eec64c048a84881
+      size: 12802
+    - path: delaywatch/data/ingest.py
+      hash: md5
+      md5: b9b18b8fd8cad8ee9ae3e19e2b22f707
+      size: 4879
+    params:
+      params.yaml:
+        data:
+          raw_path: data/raw/DataCoSupplyChainDataset.csv
+          encoding: latin-1
+          date_format: '%m/%d/%Y %H:%M'
+          processed_dir: data/processed
+    outs:
+    - path: data/processed/clean_items.parquet
+      hash: md5
+      md5: 5446345df6efb7ceae6a71506e43cf72
+      size: 6357715
+    - path: data/processed/ingest_report.json
+      hash: md5
+      md5: abaf75ce08dbe66a9ebc214baa96e8cd
+      size: 230
+  preprocess:
+    cmd: python -m delaywatch.data.preprocess
+    deps:
+    - path: data/processed/clean_items.parquet
+      hash: md5
+      md5: 5446345df6efb7ceae6a71506e43cf72
+      size: 6357715
+    - path: delaywatch/data/features.py
+      hash: md5
+      md5: 2ced41d132cb8fb08b17044a513531b1
+      size: 5730
+    - path: delaywatch/data/preprocess.py
+      hash: md5
+      md5: 59173473be13bcc5665e111a97340382
+      size: 5610
+    params:
+      params.yaml:
+        data.date_format: '%m/%d/%Y %H:%M'
+    outs:
+    - path: data/processed/orders.parquet
+      hash: md5
+      md5: c061a86d4da85140fa3d62d920ef99ff
+      size: 2411235
+  split:
+    cmd: python -m delaywatch.data.split
+    deps:
+    - path: data/processed/orders.parquet
+      hash: md5
+      md5: c061a86d4da85140fa3d62d920ef99ff
+      size: 2411235
+    - path: delaywatch/data/split.py
+      hash: md5
+      md5: b37566691a71156387f10eb10f40d50f
+      size: 4527
+    params:
+      params.yaml:
+        split:
+          train_end: '2016-12-31'
+          val_start: '2017-01-01'
+          val_end: '2017-06-30'
+          test_start: '2017-07-01'
+    outs:
+    - path: data/processed/split_report.json
+      hash: md5
+      md5: 3637c0fb61ae05b53e4cdf967eb7fbfc
+      size: 749
+    - path: data/processed/test.parquet
+      hash: md5
+      md5: 51a91b04ce0762abcbb76108dd685ed0
+      size: 438566
+    - path: data/processed/train.parquet
+      hash: md5
+      md5: 72440eaa8564ec516bd0f6189a941718
+      size: 1597337
+    - path: data/processed/val.parquet
+      hash: md5
+      md5: 42c2b62352051bc654f1649a6854c6c6
+      size: 410313
+  train_classifier:
+    cmd: python -m delaywatch.models.train_classifier --variant all
+    deps:
+    - path: data/processed/train.parquet
+      hash: md5
+      md5: 72440eaa8564ec516bd0f6189a941718
+      size: 1597337
+    - path: data/processed/val.parquet
+      hash: md5
+      md5: 42c2b62352051bc654f1649a6854c6c6
+      size: 410313
+    - path: delaywatch/data/features.py
+      hash: md5
+      md5: 2ced41d132cb8fb08b17044a513531b1
+      size: 5730
+    - path: delaywatch/models/baselines.py
+      hash: md5
+      md5: 44fcc2185eeb2af47dceb628961eb858
+      size: 5886
+    - path: delaywatch/models/threshold.py
+      hash: md5
+      md5: eb4c5dc2c97e57a1a6115c8c1b0662f6
+      size: 4074
+    - path: delaywatch/models/train_classifier.py
+      hash: md5
+      md5: 025ca2302e840db92564e97b86977e77
+      size: 13446
+    params:
+      params.yaml:
+        baseline_b:
+          prep_days_threshold: 2
+        model.classifier_candidates:
+          logreg:
+          - alpha: 10.0
+          - alpha: 1.0
+          - alpha: 0.1
+          random_forest:
+          - n_estimators: 200
+            max_depth: 12
+            min_samples_leaf: 5
+          - n_estimators: 200
+            max_depth: 20
+            min_samples_leaf: 10
+          xgboost:
+          - n_estimators: 300
+            max_depth: 4
+            learning_rate: 0.05
+            subsample: 0.8
+            colsample_bytree: 0.8
+          - n_estimators: 300
+            max_depth: 6
+            learning_rate: 0.05
+            subsample: 0.8
+            colsample_bytree: 0.8
+          - n_estimators: 500
+            max_depth: 6
+            learning_rate: 0.1
+            subsample: 0.8
+            colsample_bytree: 0.8
+        model.classifier_params: {}
+        seed: 42
+        threshold:
+          strategy: max_f1_min_precision
+          min_precision: 0.7
+          reference_strategy: max_f1_on_val
+    outs:
+    - path: models/background_A.parquet
+      hash: md5
+      md5: 49ab3f7cb376ec7fca816fafe48e226f
+      size: 15068
+    - path: models/background_B.parquet
+      hash: md5
+      md5: f628ffe8bae498a7cacf58d03c0ebb02
+      size: 15755
+    - path: models/candidates_classifier
+      hash: md5
+      md5: 3af10ea1108830cfab51f13b78d90544.dir
+      size: 48275138
+      nfiles: 6
+    - path: models/classifier_A.joblib
+      hash: md5
+      md5: 71299b35e341800f15284da26b64ee99
+      size: 37373948
+    - path: models/classifier_B.joblib
+      hash: md5
+      md5: e81cfd7ea8967567a6ede6588b284da3
+      size: 10971
+    - path: models/classifier_info.json
+      hash: md5
+      md5: a523635a8b7a5dd550b66da06f89bffa
+      size: 21532
+    - path: reports/figures/threshold_curve_A.png
+      hash: md5
+      md5: 6be9ae00c78dbfcad9e292f47584ec9c
+      size: 42583
+    - path: reports/figures/threshold_curve_B.png
+      hash: md5
+      md5: f9761262a50159e4e5f1ac03416d6f8e
+      size: 33454
+  train_regressor:
+    cmd: python -m delaywatch.models.train_regressor
+    deps:
+    - path: data/processed/train.parquet
+      hash: md5
+      md5: 72440eaa8564ec516bd0f6189a941718
+      size: 1597337
+    - path: data/processed/val.parquet
+      hash: md5
+      md5: 42c2b62352051bc654f1649a6854c6c6
+      size: 410313
+    - path: delaywatch/data/features.py
+      hash: md5
+      md5: 2ced41d132cb8fb08b17044a513531b1
+      size: 5730
+    - path: delaywatch/models/baselines.py
+      hash: md5
+      md5: 44fcc2185eeb2af47dceb628961eb858
+      size: 5886
+    - path: delaywatch/models/train_regressor.py
+      hash: md5
+      md5: 0d0844c6b45e785e24d96e3e75852c3d
+      size: 7514
+    params:
+      params.yaml:
+        model.regressor_candidates:
+          linear:
+          - {}
+          xgboost:
+          - n_estimators: 300
+            max_depth: 4
+            learning_rate: 0.05
+            subsample: 0.8
+            colsample_bytree: 0.8
+          - n_estimators: 500
+            max_depth: 6
+            learning_rate: 0.05
+            subsample: 0.8
+            colsample_bytree: 0.8
+        model.regressor_params: {}
+        seed: 42
+    outs:
+    - path: models/background_regressor_A.parquet
+      hash: md5
+      md5: 49ab3f7cb376ec7fca816fafe48e226f
+      size: 15068
+    - path: models/candidates_regressor
+      hash: md5
+      md5: 7487e5bad59c7e4657216262f759fea7.dir
+      size: 527649
+      nfiles: 2
+    - path: models/regressor_A.joblib
+      hash: md5
+      md5: 152d73f13750f066ad7e4d71e61db9c9
+      size: 11233
+    - path: models/regressor_info.json
+      hash: md5
+      md5: 036016aee6389f80b1c9849b3396acd1
+      size: 2247
+  model_info:
+    cmd: python -m delaywatch.tracking --write-model-info
+    deps:
+    - path: delaywatch/tracking.py
+      hash: md5
+      md5: b492fcc39fb10e2ae2e3ffe8295f1557
+      size: 8389
+    - path: models/classifier_info.json
+      hash: md5
+      md5: a523635a8b7a5dd550b66da06f89bffa
+      size: 21532
+    - path: models/regressor_info.json
+      hash: md5
+      md5: 036016aee6389f80b1c9849b3396acd1
+      size: 2247
+    outs:
+    - path: models/model_info.json
+      hash: md5
+      md5: 0c997f0e869a6c4814c5610d5a901e05
+      size: 3278
+  cluster:
+    cmd: python -m delaywatch.models.clustering
+    deps:
+    - path: data/processed/train.parquet
+      hash: md5
+      md5: 72440eaa8564ec516bd0f6189a941718
+      size: 1597337
+    - path: delaywatch/models/clustering.py
+      hash: md5
+      md5: 78b001820f134e0ed1236426dfbf5a79
+      size: 4872
+    params:
+      params.yaml:
+        clustering:
+          k_range:
+          - 2
+          - 8
+        seed: 42
+    outs:
+    - path: reports/figures/segments.png
+      hash: md5
+      md5: d31a1b9bd965509321f7c9668dbd0340
+      size: 50236
+    - path: reports/segments.csv
+      hash: md5
+      md5: bdd1f9499abd30d6399eec74ac111fdd
+      size: 1000
+    - path: reports/segments.json
+      hash: md5
+      md5: a177019cb5c0893e7a10d8e413cd4008
+      size: 850
+  evaluate:
+    cmd: python -m delaywatch.models.evaluate
+    deps:
+    - path: data/processed/test.parquet
+      hash: md5
+      md5: 51a91b04ce0762abcbb76108dd685ed0
+      size: 438566
+    - path: data/processed/train.parquet
+      hash: md5
+      md5: 72440eaa8564ec516bd0f6189a941718
+      size: 1597337
+    - path: delaywatch/models/evaluate.py
+      hash: md5
+      md5: 6f3b6be670b4eb6349921b6cf8e25312
+      size: 17739
+    - path: delaywatch/models/explain.py
+      hash: md5
+      md5: b5dcc65f74c2cf881a27295f820ddcf8
+      size: 4935
+    - path: models/candidates_classifier
+      hash: md5
+      md5: 3af10ea1108830cfab51f13b78d90544.dir
+      size: 48275138
+      nfiles: 6
+    - path: models/candidates_regressor
+      hash: md5
+      md5: 7487e5bad59c7e4657216262f759fea7.dir
+      size: 527649
+      nfiles: 2
+    - path: models/classifier_A.joblib
+      hash: md5
+      md5: 71299b35e341800f15284da26b64ee99
+      size: 37373948
+    - path: models/classifier_B.joblib
+      hash: md5
+      md5: e81cfd7ea8967567a6ede6588b284da3
+      size: 10971
+    - path: models/classifier_info.json
+      hash: md5
+      md5: a523635a8b7a5dd550b66da06f89bffa
+      size: 21532
+    - path: models/regressor_info.json
+      hash: md5
+      md5: 036016aee6389f80b1c9849b3396acd1
+      size: 2247
+    params:
+      params.yaml:
+        acceptance:
+          f1_variant_a_min: 0.75
+          f1_variant_a_gain_vs_baseline: 0.05
+          mae_regression_max_days: 1.5
+          f1_variant_b_min: 0.8
+    outs:
+    - path: reports/acceptance.json
+      hash: md5
+      md5: 1373f9471029cc53e0dfdf6fea5862d7
+      size: 1396
+    - path: reports/figures/confusion_matrices.png
+      hash: md5
+      md5: cbf0734d8ebbcb6a20a810e635d45d7d
+      size: 31787
+    - path: reports/figures/f1_by_market.png
+      hash: md5
+      md5: bb72c3776ccd0284aa18fa018a5f6243
+      size: 24050
+    - path: reports/figures/importance_A.png
+      hash: md5
+      md5: c621fc3d7d54281200defc32381925f6
+      size: 35652
+    - path: reports/figures/importance_B.png
+      hash: md5
+      md5: 654267724c47be86de422d6c4cf3afd5
+      size: 34907
+    - path: reports/figures/roc_curves.png
+      hash: md5
+      md5: 2de0544450df4999dd2df34990109573
+      size: 82583
+    - path: reports/importance_A.csv
+      hash: md5
+      md5: 27a140ff87d8f3ecab4dd3ff4b792a30
+      size: 538
+    - path: reports/importance_B.csv
+      hash: md5
+      md5: e6f54ab5fc2aaa0291b2cdbeab75d86b
+      size: 547
+    - path: reports/metrics.json
+      hash: md5
+      md5: fd00a27334dae8cd98ae2a7107861527
+      size: 14781

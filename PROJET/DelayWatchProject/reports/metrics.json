@@ -1,0 +1,586 @@
+{
+  "data_md5": "72440eaa8564ec516bd0f6189a941718",
+  "variant_A": {
+    "chosen": "random_forest",
+    "threshold": 0.42,
+    "threshold_reference": 0.34,
+    "n_test": 13071,
+    "real_late_rate": 0.5756,
+    "models": {
+      "majority": {
+        "operational": {
+          "f1": 0.7307,
+          "precision": 0.5756,
+          "recall": 1.0,
+          "roc_auc": 0.5,
+          "alert_rate": 1.0,
+          "accuracy": 0.5756,
+          "threshold": 0.5,
+          "confusion": {
+            "tn": 0,
+            "fp": 5547,
+            "fn": 0,
+            "tp": 7524
+          },
+          "cost": {
+            "retards_manques": 0,
+            "fausses_alertes": 5547
+          }
+        }
+      },
+      "rate_mode_market": {
+        "operational": {
+          "f1": 0.7307,
+          "precision": 0.5756,
+          "recall": 1.0,
+          "roc_auc": 0.7477,
+          "alert_rate": 1.0,
+          "accuracy": 0.5756,
+          "threshold": 0.4,
+          "confusion": {
+            "tn": 0,
+            "fp": 5547,
+            "fn": 0,
+            "tp": 7524
+          },
+          "cost": {
+            "retards_manques": 0,
+            "fausses_alertes": 5547
+          }
+        },
+        "reference": {
+          "f1": 0.7307,
+          "precision": 0.5756,
+          "recall": 1.0,
+          "roc_auc": 0.7477,
+          "alert_rate": 1.0,
+          "accuracy": 0.5756,
+          "threshold": 0.01,
+          "confusion": {
+            "tn": 0,
+            "fp": 5547,
+            "fn": 0,
+            "tp": 7524
+          },
+          "cost": {
+            "retards_manques": 0,
+            "fausses_alertes": 5547
+          }
+        }
+      },
+      "rate_mode_market_t050": {
+        "operational": {
+          "f1": 0.6715,
+          "precision": 0.8897,
+          "recall": 0.5392,
+          "roc_auc": 0.7477,
+          "alert_rate": 0.3489,
+          "accuracy": 0.6963,
+          "threshold": 0.5,
+          "confusion": {
+            "tn": 5044,
+            "fp": 503,
+            "fn": 3467,
+            "tp": 4057
+          },
+          "cost": {
+            "retards_manques": 3467,
+            "fausses_alertes": 503
+          }
+        }
+      },
+      "logreg": {
+        "operational": {
+          "f1": 0.7098,
+          "precision": 0.7248,
+          "recall": 0.6955,
+          "roc_auc": 0.7492,
+          "alert_rate": 0.5524,
+          "accuracy": 0.6727,
+          "threshold": 0.41,
+          "confusion": {
+            "tn": 3560,
+            "fp": 1987,
+            "fn": 2291,
+            "tp": 5233
+          },
+          "cost": {
+            "retards_manques": 2291,
+            "fausses_alertes": 1987
+          }
+        },
+        "reference": {
+          "f1": 0.7309,
+          "precision": 0.5903,
+          "recall": 0.9595,
+          "roc_auc": 0.7492,
+          "alert_rate": 0.9356,
+          "accuracy": 0.5934,
+          "threshold": 0.37,
+          "confusion": {
+            "tn": 537,
+            "fp": 5010,
+            "fn": 305,
+            "tp": 7219
+          },
+          "cost": {
+            "retards_manques": 305,
+            "fausses_alertes": 5010
+          }
+        }
+      },
+      "random_forest": {
+        "operational": {
+          "f1": 0.7148,
+          "precision": 0.693,
+          "recall": 0.7379,
+          "roc_auc": 0.7473,
+          "alert_rate": 0.6129,
+          "accuracy": 0.661,
+          "threshold": 0.42,
+          "confusion": {
+            "tn": 3088,
+            "fp": 2459,
+            "fn": 1972,
+            "tp": 5552
+          },
+          "cost": {
+            "retards_manques": 1972,
+            "fausses_alertes": 2459
+          }
+        },
+        "reference": {
+          "f1": 0.7313,
+          "precision": 0.5774,
+          "recall": 0.9969,
+          "roc_auc": 0.7473,
+          "alert_rate": 0.9939,
+          "accuracy": 0.5782,
+          "threshold": 0.34,
+          "confusion": {
+            "tn": 57,
+            "fp": 5490,
+            "fn": 23,
+            "tp": 7501
+          },
+          "cost": {
+            "retards_manques": 23,
+            "fausses_alertes": 5490
+          }
+        }
+      },
+      "xgboost": {
+        "operational": {
+          "f1": 0.7135,
+          "precision": 0.6689,
+          "recall": 0.7645,
+          "roc_auc": 0.7429,
+          "alert_rate": 0.6579,
+          "accuracy": 0.6466,
+          "threshold": 0.42,
+          "confusion": {
+            "tn": 2700,
+            "fp": 2847,
+            "fn": 1772,
+            "tp": 5752
+          },
+          "cost": {
+            "retards_manques": 1772,
+            "fausses_alertes": 2847
+          }
+        },
+        "reference": {
+          "f1": 0.7308,
+          "precision": 0.5759,
+          "recall": 0.9996,
+          "roc_auc": 0.7429,
+          "alert_rate": 0.9992,
+          "accuracy": 0.576,
+          "threshold": 0.28,
+          "confusion": {
+            "tn": 8,
+            "fp": 5539,
+            "fn": 3,
+            "tp": 7521
+          },
+          "cost": {
+            "retards_manques": 3,
+            "fausses_alertes": 5539
+          }
+        }
+      }
+    },
+    "per_market": {
+      "random_forest": {
+        "Europe": {
+          "n": 7691,
+          "real_late_rate": 0.5727,
+          "alert_rate": 0.5981,
+          "f1": 0.7105,
+          "precision": 0.6954,
+          "recall": 0.7262
+        },
+        "Pacific Asia": {
+          "n": 5380,
+          "real_late_rate": 0.5797,
+          "alert_rate": 0.634,
+          "f1": 0.7207,
+          "precision": 0.6898,
+          "recall": 0.7544
+        }
+      },
+      "rate_mode_market": {
+        "Europe": {
+          "n": 7691,
+          "real_late_rate": 0.5727,
+          "alert_rate": 1.0,
+          "f1": 0.7283,
+          "precision": 0.5727,
+          "recall": 1.0
+        },
+        "Pacific Asia": {
+          "n": 5380,
+          "real_late_rate": 0.5797,
+          "alert_rate": 1.0,
+          "f1": 0.734,
+          "precision": 0.5797,
+          "recall": 1.0
+        }
+      }
+    },
+    "global_importance": {
+      "shipping_mode": 0.1377,
+      "scheduled_days": 0.0714,
+      "order_region": 0.0054,
+      "quantity_total": 0.0042,
+      "sales": 0.0041,
+      "order_total": 0.0041,
+      "payment_type": 0.0033,
+      "order_month": 0.0027,
+      "customer_segment": 0.0025,
+      "order_weekday": 0.0023,
+      "category_name": 0.0023,
+      "order_country": 0.0021,
+      "market": 0.002,
+      "department_name": 0.002,
+      "n_items": 0.0014
+    }
+  },
+  "variant_B": {
+    "chosen": "logreg",
+    "threshold": 0.43,
+    "threshold_reference": 0.43,
+    "n_test": 13071,
+    "real_late_rate": 0.5756,
+    "models": {
+      "majority": {
+        "operational": {
+          "f1": 0.7307,
+          "precision": 0.5756,
+          "recall": 1.0,
+          "roc_auc": 0.5,
+          "alert_rate": 1.0,
+          "accuracy": 0.5756,
+          "threshold": 0.5,
+          "confusion": {
+            "tn": 0,
+            "fp": 5547,
+            "fn": 0,
+            "tp": 7524
+          },
+          "cost": {
+            "retards_manques": 0,
+            "fausses_alertes": 5547
+          }
+        }
+      },
+      "rate_mode_market": {
+        "operational": {
+          "f1": 0.7307,
+          "precision": 0.5756,
+          "recall": 1.0,
+          "roc_auc": 0.7477,
+          "alert_rate": 1.0,
+          "accuracy": 0.5756,
+          "threshold": 0.4,
+          "confusion": {
+            "tn": 0,
+            "fp": 5547,
+            "fn": 0,
+            "tp": 7524
+          },
+          "cost": {
+            "retards_manques": 0,
+            "fausses_alertes": 5547
+          }
+        },
+        "reference": {
+          "f1": 0.7307,
+          "precision": 0.5756,
+          "recall": 1.0,
+          "roc_auc": 0.7477,
+          "alert_rate": 1.0,
+          "accuracy": 0.5756,
+          "threshold": 0.01,
+          "confusion": {
+            "tn": 0,
+            "fp": 5547,
+            "fn": 0,
+            "tp": 7524
+          },
+          "cost": {
+            "retards_manques": 0,
+            "fausses_alertes": 5547
+          }
+        }
+      },
+      "rate_mode_market_t050": {
+        "operational": {
+          "f1": 0.6715,
+          "precision": 0.8897,
+          "recall": 0.5392,
+          "roc_auc": 0.7477,
+          "alert_rate": 0.3489,
+          "accuracy": 0.6963,
+          "threshold": 0.5,
+          "confusion": {
+            "tn": 5044,
+            "fp": 503,
+            "fn": 3467,
+            "tp": 4057
+          },
+          "cost": {
+            "retards_manques": 3467,
+            "fausses_alertes": 503
+          }
+        }
+      },
+      "prep_time_rule": {
+        "operational": {
+          "f1": 0.6534,
+          "precision": 0.6244,
+          "recall": 0.6853,
+          "roc_auc": 0.5631,
+          "alert_rate": 0.6317,
+          "accuracy": 0.5816,
+          "threshold": 0.5,
+          "confusion": {
+            "tn": 2446,
+            "fp": 3101,
+            "fn": 2368,
+            "tp": 5156
+          },
+          "cost": {
+            "retards_manques": 2368,
+            "fausses_alertes": 3101
+          }
+        }
+      },
+      "logreg": {
+        "operational": {
+          "f1": 0.978,
+          "precision": 0.9694,
+          "recall": 0.9867,
+          "roc_auc": 0.9986,
+          "alert_rate": 0.5859,
+          "accuracy": 0.9744,
+          "threshold": 0.43,
+          "confusion": {
+            "tn": 5313,
+            "fp": 234,
+            "fn": 100,
+            "tp": 7424
+          },
+          "cost": {
+            "retards_manques": 100,
+            "fausses_alertes": 234
+          }
+        },
+        "reference": {
+          "f1": 0.978,
+          "precision": 0.9694,
+          "recall": 0.9867,
+          "roc_auc": 0.9986,
+          "alert_rate": 0.5859,
+          "accuracy": 0.9744,
+          "threshold": 0.43,
+          "confusion": {
+            "tn": 5313,
+            "fp": 234,
+            "fn": 100,
+            "tp": 7424
+          },
+          "cost": {
+            "retards_manques": 100,
+            "fausses_alertes": 234
+          }
+        }
+      },
+      "random_forest": {
+        "operational": {
+          "f1": 0.973,
+          "precision": 0.9978,
+          "recall": 0.9495,
+          "roc_auc": 0.9983,
+          "alert_rate": 0.5478,
+          "accuracy": 0.9697,
+          "threshold": 0.51,
+          "confusion": {
+            "tn": 5531,
+            "fp": 16,
+            "fn": 380,
+            "tp": 7144
+          },
+          "cost": {
+            "retards_manques": 380,
+            "fausses_alertes": 16
+          }
+        },
+        "reference": {
+          "f1": 0.973,
+          "precision": 0.9978,
+          "recall": 0.9495,
+          "roc_auc": 0.9983,
+          "alert_rate": 0.5478,
+          "accuracy": 0.9697,
+          "threshold": 0.51,
+          "confusion": {
+            "tn": 5531,
+            "fp": 16,
+            "fn": 380,
+            "tp": 7144
+          },
+          "cost": {
+            "retards_manques": 380,
+            "fausses_alertes": 16
+          }
+        }
+      },
+      "xgboost": {
+        "operational": {
+          "f1": 0.974,
+          "precision": 0.9854,
+          "recall": 0.9628,
+          "roc_auc": 0.9983,
+          "alert_rate": 0.5624,
+          "accuracy": 0.9704,
+          "threshold": 0.51,
+          "confusion": {
+            "tn": 5440,
+            "fp": 107,
+            "fn": 280,
+            "tp": 7244
+          },
+          "cost": {
+            "retards_manques": 280,
+            "fausses_alertes": 107
+          }
+        },
+        "reference": {
+          "f1": 0.974,
+          "precision": 0.9854,
+          "recall": 0.9628,
+          "roc_auc": 0.9983,
+          "alert_rate": 0.5624,
+          "accuracy": 0.9704,
+          "threshold": 0.51,
+          "confusion": {
+            "tn": 5440,
+            "fp": 107,
+            "fn": 280,
+            "tp": 7244
+          },
+          "cost": {
+            "retards_manques": 280,
+            "fausses_alertes": 107
+          }
+        }
+      }
+    },
+    "per_market": {
+      "logreg": {
+        "Europe": {
+          "n": 7691,
+          "real_late_rate": 0.5727,
+          "alert_rate": 0.5799,
+          "f1": 0.9769,
+          "precision": 0.9709,
+          "recall": 0.983
+        },
+        "Pacific Asia": {
+          "n": 5380,
+          "real_late_rate": 0.5797,
+          "alert_rate": 0.5944,
+          "f1": 0.9796,
+          "precision": 0.9675,
+          "recall": 0.992
+        }
+      },
+      "rate_mode_market": {
+        "Europe": {
+          "n": 7691,
+          "real_late_rate": 0.5727,
+          "alert_rate": 1.0,
+          "f1": 0.7283,
+          "precision": 0.5727,
+          "recall": 1.0
+        },
+        "Pacific Asia": {
+          "n": 5380,
+          "real_late_rate": 0.5797,
+          "alert_rate": 1.0,
+          "f1": 0.734,
+          "precision": 0.5797,
+          "recall": 1.0
+        }
+      }
+    },
+    "warning": "Fuite de la cible : sur DataCo, le délai de préparation (expédition − commande) est égal au délai de livraison réel sur 97,42 % des lignes. Les scores de la variante B sont surestimés et ne mesurent pas un vrai gain d'information (cf. ADR 001).",
+    "global_importance": {
+      "prep_days": 9.2474,
+      "scheduled_days": 6.5517,
+      "shipping_mode": 1.5661,
+      "market": 0.1893,
+      "order_region": 0.0831,
+      "n_items": 0.0644,
+      "sales": 0.0604,
+      "order_total": 0.0485,
+      "department_name": 0.0345,
+      "order_month": 0.0286,
+      "category_name": 0.0272,
+      "payment_type": 0.0195,
+      "customer_segment": 0.0185,
+      "quantity_total": 0.0101,
+      "order_weekday": 0.0052,
+      "order_country": 0.0004
+    }
+  },
+  "regression": {
+    "chosen": "linear",
+    "n_test": 13071,
+    "models": {
+      "mean_delay_by_mode": {
+        "mae": 0.9823,
+        "bias": 0.0041
+      },
+      "linear": {
+        "mae": 0.994,
+        "bias": 0.004
+      },
+      "xgboost": {
+        "mae": 1.0041,
+        "bias": 0.0327
+      }
+    },
+    "per_market": {
+      "Europe": {
+        "n": 7691,
+        "mae": 0.9965
+      },
+      "Pacific Asia": {
+        "n": 5380,
+        "mae": 0.9903
+      }
+    }
+  }
+}

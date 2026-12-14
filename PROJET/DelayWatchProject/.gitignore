@@ -1,0 +1,55 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+
+# Environnements virtuels
+.venv/
+venv/
+env/
+
+# Secrets
+.env
+deploy/.env
+
+# Données : jamais dans Git (versionnées par DVC)
+data/raw/*
+!data/raw/.gitkeep
+!data/raw/*.dvc
+data/processed/*
+!data/processed/.gitkeep
+!data/processed/*.dvc
+
+# Modèles et artefacts
+models/*
+!models/.gitkeep
+mlruns/
+mlartifacts/
+
+# Journaux et rapports générés
+logs/*
+!logs/.gitkeep
+reports/figures/*
+!reports/figures/.gitkeep
+
+# Caches et outils
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+*.db
+
+# DVC (cache local)
+.dvc/cache/
+.dvc/tmp/
+
+# IDE et système
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

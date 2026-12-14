@@ -1,0 +1,31 @@
+# L'image ne contient ni données, ni modèle, ni secrets (cf. docs/adr/005-image-docker.md).
+.git
+.github
+.dvc
+data/
+mlruns/
+mlartifacts/
+notebooks/
+tests/
+docs/
+reports/
+logs/
+models/
+deploy/
+.env
+**/.env
+*.db
+
+# Caches et environnements
+.venv/
+venv/
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.egg-info/
+build/
+dist/
+.vscode/
+.idea/

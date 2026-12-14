@@ -1,0 +1,38 @@
+{
+  "definition": "Critères de l'étude, évalués au seuil de référence (meilleur F1 sur la validation) ; valeurs au seuil opérationnel données à titre d'information.",
+  "criteria": {
+    "variant_a_f1_min": {
+      "description": "Variante A : F1(retard) ≥ 0.75 sur le test",
+      "value": 0.7313,
+      "value_operational_threshold": 0.7148,
+      "target": 0.75,
+      "passed": false
+    },
+    "variant_a_gain_vs_baseline": {
+      "description": "Variante A : F1 supérieur d'au moins +0.05 à la baseline « taux historique mode × marché »",
+      "value": 0.0006,
+      "value_operational_threshold": -0.0159,
+      "baseline_f1": 0.7307,
+      "target": 0.05,
+      "passed": false
+    },
+    "regression_mae": {
+      "description": "Régression : MAE ≤ 1.5 jour et inférieure à la baseline « moyenne par mode »",
+      "value": 0.994,
+      "baseline_mae": 0.9823,
+      "target": 1.5,
+      "passed": false
+    },
+    "variant_b_f1_min": {
+      "description": "Variante B : F1(retard) ≥ 0.8 sur le test et supérieur à la variante A",
+      "value": 0.978,
+      "value_operational_threshold": 0.978,
+      "variant_a_f1": 0.7313,
+      "target": 0.8,
+      "passed": true,
+      "valid": false,
+      "note": "Résultat non significatif : fuite de la cible dans la variante B (ADR 001)."
+    }
+  },
+  "all_passed": false
+}

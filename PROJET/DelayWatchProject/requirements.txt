@@ -1,0 +1,44 @@
+# Environnement complet de développement et d'entraînement (Python 3.11+).
+# Bornes inférieures alignées sur pyproject.toml ; installation recommandée : pip install -e .[dev,mlops,notebook]
+
+# Données
+pandas>=2.2
+numpy>=1.26
+pyarrow>=15
+
+# Machine learning (XGBoost retenu, cf. docs/adr/004-choix-du-modele.md)
+scikit-learn>=1.10
+xgboost>=2.1
+shap>=0.46
+matplotlib>=3.8
+joblib>=1.4
+
+# Suivi des expériences et des données
+mlflow>=2.16
+dvc>=3.50
+
+# API et base de données
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.7
+pydantic-settings>=2.4
+sqlalchemy>=2.0
+psycopg[binary]>=3.2
+limits>=3.13
+httpx>=0.27
+
+# Interface
+streamlit>=1.38
+
+# Configuration
+pyyaml>=6.0
+
+# Notebooks d'exploration
+jupyter>=1.0
+nbconvert>=7.16
+ipykernel>=6.29
+
+# Tests et qualité
+pytest>=8.3
+pytest-cov>=5.0
+ruff>=0.6

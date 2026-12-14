@@ -1,0 +1,74 @@
+# Paramètres du projet DelayWatch : seule source des chemins, dates et hyper-paramètres.
+seed: 42
+
+data:
+  raw_path: data/raw/DataCoSupplyChainDataset.csv
+  encoding: latin-1
+  date_format: "%m/%d/%Y %H:%M"
+  processed_dir: data/processed
+
+split:
+  train_end: "2016-12-31"
+  val_start: "2017-01-01"
+  val_end: "2017-06-30"
+  test_start: "2017-07-01"
+
+paths:
+  models_dir: models
+  reports_dir: reports
+
+mlflow:
+  experiment: delaywatch
+  store_dir: mlruns            # base SQLite mlruns/mlflow.db + artefacts mlruns/artifacts
+
+model:
+  classifier: xgboost          # cf. docs/adr/004-choix-du-modele.md
+  classifier_params: {}        # si rempli : remplace la grille xgboost ci-dessous
+  regressor: xgboost
+  regressor_params: {}         # si rempli : remplace la grille xgboost du régresseur
+  # Échelle de complexité : configurations essayées, choix sur la validation uniquement
+  classifier_candidates:
+    logreg:
+      - {alpha: 10.0}   # alpha = 1/C (scikit-learn ≥ 1.10)
+      - {alpha: 1.0}
+      - {alpha: 0.1}
+    random_forest:
+      - {n_estimators: 200, max_depth: 12, min_samples_leaf: 5}
+      - {n_estimators: 200, max_depth: 20, min_samples_leaf: 10}
+    xgboost:
+      - {n_estimators: 300, max_depth: 4, learning_rate: 0.05, subsample: 0.8, colsample_bytree: 0.8}
+      - {n_estimators: 300, max_depth: 6, learning_rate: 0.05, subsample: 0.8, colsample_bytree: 0.8}
+      - {n_estimators: 500, max_depth: 6, learning_rate: 0.1, subsample: 0.8, colsample_bytree: 0.8}
+  regressor_candidates:
+    linear:
+      - {}
+    xgboost:
+      - {n_estimators: 300, max_depth: 4, learning_rate: 0.05, subsample: 0.8, colsample_bytree: 0.8}
+      - {n_estimators: 500, max_depth: 6, learning_rate: 0.05, subsample: 0.8, colsample_bytree: 0.8}
+
+threshold:
+  # Seuils choisis sur la validation uniquement (cf. docs/adr/004-choix-du-modele.md).
+  # Opérationnel (API, interface) : meilleur F1 parmi les seuils de précision ≥ min_precision.
+  # Référence (définition de l'étude, pour les critères d'acceptation) : meilleur F1.
+  strategy: max_f1_min_precision
+  min_precision: 0.70
+  reference_strategy: max_f1_on_val
+
+acceptance:
+  f1_variant_a_min: 0.75
+  f1_variant_a_gain_vs_baseline: 0.05   # par rapport à la baseline « taux historique mode × marché »
+  mae_regression_max_days: 1.5
+  f1_variant_b_min: 0.80
+
+baseline_b:
+  prep_days_threshold: 2
+
+clustering:
+  k_range: [2, 8]
+
+drift:
+  min_requests: 30
+  mean_shift_threshold: 0.5    # choix documenté dans l'ADR 006 et le rapport
+
+api:
+  version_prefix: /v1
