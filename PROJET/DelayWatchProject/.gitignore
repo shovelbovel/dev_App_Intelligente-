@@ -24,6 +24,10 @@ data/processed/*
 !data/processed/*.dvc
 
 # Modèles et artefacts
+# Le .gitignore racine du dépôt contient « models/ » (non ancré) : on ré-inclut ici le code
+# du paquet delaywatch/models/ et le dossier models/ (son contenu reste ignoré ci-dessous).
+!/delaywatch/models/
+!/models/
 models/*
 !models/.gitkeep
 mlruns/
