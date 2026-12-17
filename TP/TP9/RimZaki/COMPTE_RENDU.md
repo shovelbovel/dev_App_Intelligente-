@@ -1,6 +1,6 @@
 # Compte rendu · TP9, partie 2 : un assistant qui répond, cite et se défend
 
-**Groupe :** (à compléter)  ·  **Membres :** Rim ZAKI ·  **Date :** 17/12/2026
+**Groupe :** (à compléter)  ·  **Membres :** Rim ZAKI ·  **Date :** 17/12/2026   12:25
 
 > Module « Développement et déploiement d'applications intelligentes », séance 11 · EMSI.
 > Modèles : `qwen2.5:1.5b` (réponses) et `qwen3-embedding:0.6b` (vecteurs), servis par Ollama, sur CPU, sans carte graphique.
