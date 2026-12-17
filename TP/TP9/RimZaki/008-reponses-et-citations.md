@@ -1,6 +1,6 @@
 # ADR 008 : réponses et citations de l'assistant de maintenance
 
-Date : 17/12/2026 · Auteurs : Rim ZAKI
+Date : 17/12/2026 · Auteurs : Rim ZAKI    12:25
 
 ## Contexte
 Le chef d'atelier veut un assistant qui réponde aux techniciens à partir des 18 documents de l'atelier et qui indique toujours d'où vient la réponse. Le modèle est petit (`qwen2.5:1.5b`, sur CPU) : il se trompe et invente, donc il faut décider combien de passages lui donner, à partir de quelle proximité, sous quelle forme il cite, et ce qu'il fait quand rien de pertinent n'est trouvé.
