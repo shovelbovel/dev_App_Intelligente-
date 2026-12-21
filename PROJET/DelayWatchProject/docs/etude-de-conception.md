@@ -147,29 +147,58 @@ Dataset CSV ──> Préparation ──> Entraînement ──> API FastAPI ─�
         [ Docker Compose : API, interface et base dans des conteneurs ]
 ```
 
-### 6.1. Procédure de déploiement
+### 6.1. Ports, réseau et CORS
 
-1. Cloner le dépôt, puis `dvc pull` pour récupérer les données nettoyées et le modèle versionnés.
-2. Entraîner et enregistrer les modèles (classification + régression) dans MLflow (`make train`), ou charger la dernière version validée.
-3. Lancer `docker compose up` : API, interface et base PostgreSQL.
-4. Vérifier `/health` et la documentation `/docs` de l'API, puis lancer `pytest`.
-5. Nouvelle version du modèle : validation sur le test temporel, promotion dans MLflow, redémarrage de l'API. Retour arrière possible vers la version précédente.
+| Service | Port | Accessible depuis |
+|---|---|---|
+| `ui` (Streamlit) | 8501 | La machine locale (`127.0.0.1`) |
+| `api` (FastAPI) | 8000 | La machine locale ; l'interface l'appelle par `http://api:8000` |
+| `db` (PostgreSQL 16) | 5432 | Les conteneurs seulement, aucun port publié |
+
+- **CORS** : seules les origines de `DELAYWATCH_CORS_ORIGINS` (par défaut
+  `http://localhost:8501`) peuvent appeler l'API depuis un navigateur, en GET et POST.
+- L'interface ne reçoit que l'adresse et la clé de l'API : elle n'accède jamais à la base.
+
+### 6.2. Intégration continue
+
+À chaque modification du projet, GitHub Actions installe le paquet, vérifie le style (ruff),
+génère des données **synthétiques**, entraîne les modèles, lance les tests, puis construit
+l'image et vérifie que l'API démarre avec le modèle. L'image n'est publiée sur ghcr.io que pour
+un tag `v*`. Les vraies données ne sont jamais présentes dans la CI.
+
+### 6.3. Procédure de déploiement
+
+1. Entraîner les modèles : `dvc repro`, ou `dvc pull` si un stockage distant est configuré.
+2. Copier `deploy/compose.yaml`, un `.env` rempli et le dossier `models/` sur le serveur ;
+   ni Python ni code source ne sont nécessaires.
+3. Lancer `docker compose up -d` : API, interface et base PostgreSQL.
+4. Vérifier `/health` (modèle chargé, base joignable) et `/docs`.
+5. Nouvelle version : changer `DELAYWATCH_IMAGE` dans `.env`, puis relancer la commande.
+   Retour arrière : remettre l'ancien tag (ADR 006).
+
+### 6.4. Surveillance
+
+- **En place** : journal des requêtes et des prédictions (sans clé ni donnée personnelle),
+  `/health`, et `/stats` (volume, taux d'alerte par marché, latence).
+- **Prévu en phase 5** : détection de dérive sur les moyennes des variables numériques, à partir
+  de 30 prédictions (seuil : 0,5 écart-type), avec le message « DÉRIVE ».
 
 ## 7. Choix technologiques (après la séance 5)
 
-| Besoin | Outil | Justification |
-|---|---|---|
-| Analyse des données | Python, pandas, NumPy, Matplotlib | Exploration de 180 500 lignes × 53 colonnes |
-| Machine Learning | scikit-learn, XGBoost ou LightGBM, SHAP | Classification + régression tabulaires et explicabilité |
-| Prétraitement sans fuite | Pipeline scikit-learn | Encodages appris sur l'entraînement seulement ; exclusion structurelle des colonnes post-livraison |
-| Suivi | Git, DVC, MLflow | Versions des données (nettoyées des colonnes personnelles), des expériences et des modèles |
-| API | FastAPI, Pydantic | Endpoint `/predict` validé — le schéma Pydantic refuse toute variable post-livraison ; documentation OpenAPI |
-| Sécurité | Clé API ou JWT, limite de débit | Accès réservé, abus limités |
-| Tests | pytest | Prétraitement, modèles et API (dont test anti-fuite du schéma) |
-| Interface | Streamlit | Tableau de bord rapide à construire |
-| Base de données | PostgreSQL | Commandes, prédictions et décisions |
-| Déploiement | Docker, Docker Compose | Lancement reproductible |
-| RAG optionnel (+2) | Index vectoriel + LLM | Procédures logistiques fictives, réponses avec sources |
+| Besoin | Outil | Contrainte du projet | Ce à quoi on renonce |
+|---|---|---|---|
+| Analyse des données | Python, pandas, NumPy, Matplotlib | 180 500 lignes × 53 colonnes tiennent en mémoire sur un PC | Le traitement distribué (Spark), inutile à ce volume |
+| Machine Learning | scikit-learn, XGBoost, SHAP | Données tabulaires ; chaque alerte doit être expliquée | Les réseaux de neurones, plus lourds et moins lisibles ; LightGBM, non essayé |
+| Prétraitement sans fuite | Pipeline scikit-learn | Encodages appris sur l'entraînement seulement ; colonnes post-livraison refusées | Des transformations libres écrites hors du pipeline |
+| Suivi | Git, DVC, MLflow | Résultats reproductibles à cinq personnes, sans données dans Git | La simplicité d'un dossier partagé ; un stockage DVC distant reste à configurer |
+| API | FastAPI, Pydantic | Refuser toute variable post-livraison ; documentation automatique | L'administration et les comptes utilisateurs fournis par Django |
+| Sécurité | Clé d'API, limite de débit (`limits`) | Un seul client, l'interface | Les droits par utilisateur (JWT) et un compteur partagé entre plusieurs instances |
+| Tests et qualité | pytest, ruff | Prouver l'absence de fuite à chaque modification | Du temps : la suite entraîne de petits modèles |
+| Interface | Streamlit | Tableau de bord réalisable en une semaine, en Python | Une interface sur mesure et la gestion des connexions |
+| Base de données | PostgreSQL 16 | Garder prédictions et décisions pour l'audit | La simplicité de SQLite, gardée pour les tests |
+| Déploiement | Docker, Docker Compose, ghcr.io | Même démarrage partout, retour arrière en une ligne | La montée en charge automatique (Kubernetes) |
+| Intégration continue | GitHub Actions | Le code est déjà sur GitHub | L'indépendance vis-à-vis de GitHub |
+| RAG optionnel (+2) | TF-IDF par défaut, LLM optionnel | Fonctionner hors ligne, sans envoyer de donnée client | Des réponses rédigées, si aucun LLM n'est configuré |
 
 ## 8. Risques, éthique, confidentialité
 

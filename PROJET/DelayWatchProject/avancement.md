@@ -166,7 +166,70 @@ Journal des étapes réalisées sur la structure du projet.
   (préfixe `/v1`) et de `models/` ; la réponse contient aussi `computation_ms` et `warning`.
 - Reste : phases 4 à 8.
 
+## Étape 12 — Git, DVC, Docker, CI et documentation (20/12/2026, personne 3)
+
+Réalisé **avant** les phases 4, 5 et 7 (personne 2), encore vides : tout ce qui n'en dépend pas.
+
+### Git et DVC
+- DVC relié au dépôt Git (`core.no_scm false`) ; `dvc status` et `dvc repro` fonctionnent
+  depuis le sous-dossier.
+- `.gitattributes` (nouveau) : fins de ligne LF partout. Le `dvc.lock` mélangeait des
+  empreintes LF et CRLF, donc DVC voyait du code « modifié » d'une machine à l'autre.
+- README : ne plus faire `dvc add` sur le CSV brut, qui contient les colonnes personnelles.
+- Aucun stockage DVC distant n'est configuré : commandes documentées, choix à faire en groupe.
+
+### Phase 6 : Docker, CI, déploiement
+- `Dockerfile`, `compose.yaml`, `deploy/compose.yaml`, `deploy/.env.example`,
+  `/.github/workflows/delaywatch-ci.yml` (racine du dépôt), `tests/test_docker.py`, `tests/test_ci.py`.
+- **Python 3.12 au lieu de 3.11** : scikit-learn ≥ 1.10 ne s'installe pas sur 3.11
+  (`pyproject.toml`, image, CI, README).
+- `xgboost-cpu` dans l'image : même module, sans les bibliothèques GPU.
+- `.env.example` ne contient plus de valeurs propres aux conteneurs (base, chemins `/app`),
+  qui cassaient le lancement local ; `compose.yaml` les règle. **Chacun doit recréer son
+  `.env`** à partir du nouvel exemple.
+- Testé avec des modèles **synthétiques** : trois services « healthy » ; prédictions A et B,
+  décision, 401, 422 et 429 ; écriture dans PostgreSQL ; `models/` en lecture seule ; clé
+  absente des journaux ; déploiement sans code source et retour arrière sans perte de données.
+
+### Phase 8 : documentation
+- ADR 000 à 006, `docs/rapport-validation.md`, étude de conception (§6 et §7), README.
+
+### Correction hors périmètre
+- `delaywatch/tracking.py` : la version du modèle ne regarde que les tags `v*`. Sinon, dans ce
+  dépôt partagé, elle valait `tp6-46-g…`, d'après un tag de TP.
+
+### Vérification sur les vraies données
+- CSV téléchargé depuis Kaggle, MD5 identique à celui de `dvc.lock`. `dvc repro` complet, puis
+  `dvc status` propre ; version du modèle `0.1.0+72440eaa`.
+- **Modèles retenus : résultats identiques** à ceux du 14/12 (`acceptance.json` inchangé).
+- Seul XGBoost, non retenu, change légèrement (variante A, F1 test : 0,7135 → 0,7156). Cause
+  probable, non vérifiée : une version différente de la bibliothèque. Tableaux mis à jour dans
+  `choix-modele.md`, `rapport-validation.md` et l'ADR 004.
+- Le test a donc été relu une deuxième fois, sans aucun changement de modèle ni de seuil.
+- `docker compose up -d --build` avec les vrais modèles : trois services « healthy », prédiction A
+  0,7839 (même valeur qu'à l'étape 11), B avec avertissement de fuite, décision enregistrée,
+  401, 422 et 429. L'interface répond, mais sa page est vide (phase 4).
+- ruff propre ; 150 tests réussis, dont celui sur le vrai CSV et la construction de l'image.
+
+### Écarts avec `docs/DelayWatch_prompt.md`
+- Python 3.12 au lieu de 3.11 ; `limits` au lieu de `slowapi` (étape 11).
+- Ports ouverts sur `127.0.0.1` seulement.
+- La CI est à la racine du dépôt ; le `ci.yml` du projet n'est plus qu'un renvoi.
+
+### Pour la personne 2
+- Garder ces noms, utilisés par Docker : `ui/app.py` (port 8501), `DELAYWATCH_API_URL`,
+  `DELAYWATCH_API_KEY`, `models/reference_stats.json`, `models/rag_index/`.
+- Le conteneur `ui` ne reçoit que l'adresse et la clé de l'API. Toute autre variable est à
+  ajouter dans les deux fichiers compose.
+- `models/` est en lecture seule dans les conteneurs ; seul `logs/` est inscriptible.
+- Toute nouvelle dépendance d'exécution va aussi dans `requirements-docker.txt`.
+- La dérive observée porte sur les catégories de produits : une comparaison de moyennes
+  numériques ne la verra pas (ADR 006).
+
 ## Prochaines étapes
-- [ ] Remplir les fichiers de configuration (`.gitignore`, `requirements.txt`, `pyproject.toml`, `compose.yaml`, `Dockerfile`).
-- [ ] Mettre à jour l'étude de conception : ports et CORS en §6, contrainte et renoncement pour chaque outil en §7, CI/surveillance/déploiement.
-- [ ] Télécharger le dataset DataCo dans `data/raw/` et le versionner avec DVC.
+- [ ] Phases 4, 5 et 7 (personne 2).
+- [ ] Vérifier la première exécution de la CI sur GitHub.
+- [ ] Configurer un stockage DVC distant.
+- [ ] Après la phase 5 : confirmer le seuil de dérive (ADR 006) et mettre à jour le rapport.
+- [ ] Après la phase 4 : test complet de l'interface dans Docker.
+- [ ] Livraison finale : checklist §5 de `docs/DelayWatch_prompt.md`, puis tag `v0.1.0`.

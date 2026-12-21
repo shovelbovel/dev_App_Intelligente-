@@ -1,4 +1,4 @@
-# Environnement complet de développement et d'entraînement (Python 3.11+).
+# Environnement complet de développement et d'entraînement (Python 3.12+).
 # Bornes inférieures alignées sur pyproject.toml ; installation recommandée : pip install -e .[dev,mlops,notebook]
 
 # Données

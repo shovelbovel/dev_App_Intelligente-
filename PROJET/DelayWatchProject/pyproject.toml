@@ -7,7 +7,8 @@ name = "delaywatch"
 dynamic = ["version"]
 description = "DelayWatch : prédiction des retards de livraison (sujet 7, dataset DataCo)"
 readme = "README.md"
-requires-python = ">=3.11"
+# scikit-learn >= 1.10 exige Python 3.12
+requires-python = ">=3.12"
 license = { text = "Projet universitaire" }
 authors = [
     { name = "Baetouty Hibatallah" },

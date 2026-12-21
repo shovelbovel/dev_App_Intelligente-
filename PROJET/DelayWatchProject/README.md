@@ -8,6 +8,7 @@ explicatifs), le responsable logistique décide.
 - Spécification : [docs/etude-de-conception.md](docs/etude-de-conception.md)
 - Journal d'avancement : [avancement.md](avancement.md)
 - Décisions d'architecture : [docs/adr/](docs/adr/)
+- Résultats et limites : [docs/rapport-validation.md](docs/rapport-validation.md)
 
 > État : projet en cours de construction, phase par phase (voir `avancement.md`). Les commandes
 > des phases non encore réalisées sont documentées ici à l'avance.
@@ -36,7 +37,7 @@ Deux variantes de prédiction :
 
 ## Installation
 
-Prérequis : Python 3.11 (3.12 accepté), Git, Docker (pour la partie conteneurs).
+Prérequis : **Python 3.12** (scikit-learn ≥ 1.10 ne s'installe pas sur 3.11), Git, Docker (pour la partie conteneurs).
 
 PowerShell (Windows) :
 
@@ -45,7 +46,7 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -e ".[dev,mlops,notebook]"
-Copy-Item .env.example .env   # puis modifier DELAYWATCH_API_KEY
+Copy-Item .env.example .env   # puis modifier DELAYWATCH_API_KEY et POSTGRES_PASSWORD
 ```
 
 Bash (Linux/macOS) : identique avec `source .venv/bin/activate` et `cp .env.example .env`,
@@ -89,16 +90,28 @@ Sorties principales : `models/classifier_{A,B}.joblib`, `models/regressor_A.jobl
 `reports/acceptance.json` (critères de l'étude), figures dans `reports/figures/`.
 Comparaison des modèles : [docs/choix-modele.md](docs/choix-modele.md).
 
-Avec DVC (le fichier `.dvc` est créé par la commande, jamais à la main) :
+Avec DVC, déjà initialisé et relié à Git :
 
 ```powershell
-dvc init                                         # une seule fois, à la racine du dépôt Git
-dvc add data/raw/DataCoSupplyChainDataset.csv    # crée data/raw/DataCoSupplyChainDataset.csv.dvc
-dvc repro                                        # rejoue les étapes de dvc.yaml
-dvc remote add -d stockage <url-du-remote>       # à configurer (dossier partagé, S3, Drive…)
-dvc push                                         # envoie données et modèles
-dvc pull                                         # les récupère sur une autre machine
+dvc status                                       # ce qui a changé depuis la dernière exécution
+dvc repro                                        # rejoue seulement les étapes concernées
 ```
+
+Partager données préparées et modèles entre machines demande un stockage distant, **non
+configuré à ce jour** :
+
+```powershell
+dvc remote add -d stockage <url-ou-dossier-partage>   # écrit dans .dvc/config, à committer
+dvc remote modify --local stockage <option> <valeur>  # identifiants : .dvc/config.local, hors Git
+dvc push                                              # envoie données préparées et modèles
+dvc pull                                              # les récupère sur une autre machine
+```
+
+⚠️ Ne pas lancer `dvc add` sur le CSV brut : il contient les colonnes personnelles, et
+`dvc push` les enverrait au stockage distant. Chacun le télécharge depuis Kaggle.
+
+`.gitattributes` impose les mêmes fins de ligne (LF) partout : sans cela, DVC croirait le code
+modifié en passant de Windows à Linux.
 
 Les paramètres (dates de découpage, seuils d'acceptation, graine…) sont dans `params.yaml`.
 Les expériences sont suivies dans MLflow, dans le dossier `mlruns/` (base SQLite
@@ -106,21 +119,19 @@ Les expériences sont suivies dans MLflow, dans le dossier `mlruns/` (base SQLit
 « fichiers » brut). Interface : `mlflow ui --backend-store-uri sqlite:///mlruns/mlflow.db`
 puis http://localhost:5000.
 
-DVC n'est pour l'instant pas relié à Git (`dvc init --no-scm`). Après le `git init` (ou dans
-le dépôt existant), lancer `dvc config core.no_scm false` pour réactiver l'intégration Git.
-
 ## Lancer l'API et l'interface en local
 
+Les réglages sont lus dans `.env` ; sans PostgreSQL, l'API utilise un fichier SQLite.
+
 ```powershell
-$env:DELAYWATCH_API_KEY = "une-cle-secrete"
 python -m uvicorn delaywatch.api.main:app --reload --port 8000   # make api
 python -m streamlit run ui/app.py --server.port 8501              # make ui
 ```
 
 - Documentation de l'API : http://localhost:8000/docs
-- Interface : http://localhost:8501
+- Interface : http://localhost:8501 (phase 4, `ui/app.py` encore vide)
 
-Exemple d'appel avec la commande en ligne :
+Exemple d'appel avec la commande en ligne (phase 4, pas encore réalisée) :
 
 ```powershell
 delaywatch-predict --json commande.json --api-url http://localhost:8000
@@ -128,13 +139,25 @@ delaywatch-predict --json commande.json --api-url http://localhost:8000
 
 ## Docker
 
+Il faut un `.env` (voir Installation) et des modèles dans `models/` (voir Pipeline).
+
 ```powershell
 docker compose up -d --build    # make up : api (8000), ui (8501), db (PostgreSQL)
-docker compose down             # make down
+docker compose ps               # les trois services doivent être « healthy »
+docker compose logs api         # en cas de problème
+docker compose down             # make down (les données de la base sont conservées)
 ```
 
 L'image ne contient ni données ni modèle : `./models` est monté en lecture seule
-(cf. `docs/adr/005-image-docker.md`). L'interface appelle l'API à `http://api:8000`.
+(cf. `docs/adr/005-image-docker.md`). L'interface appelle l'API à `http://api:8000`. Les ports
+ne sont ouverts que sur la machine locale et la base n'est pas exposée.
+
+| Problème | Solution |
+|---|---|
+| `/health` répond `degraded`, `/v1/predict` répond 503 | `models/` est vide : lancer `dvc repro` |
+| `error during connect … EOF` au premier lancement (Windows) | Docker Desktop vient d'autoriser un nouveau dossier partagé : relancer la commande (deux ou trois fois si besoin) |
+| `password authentication failed` | Le mot de passe a changé après la création de la base : remettre l'ancien |
+| `Permission denied` sur `/app/logs` (Linux) | Régler `DELAYWATCH_UID` et `DELAYWATCH_GID` dans `.env` |
 
 ## Tests et qualité
 
@@ -147,10 +170,12 @@ Marqueurs : `slow`, `docker` (ignoré sans Docker), `needs_data` (ignoré sans l
 
 ## Intégration continue
 
-`.github/workflows/ci.yml` : installation → `ruff` → échantillon synthétique → entraînement →
-`pytest`, puis construction de l'image Docker ; publication sur `ghcr.io` uniquement pour
-un tag `v*`. GitHub ne lit les workflows qu'à la racine du dépôt (régler `working-directory`
-si le projet est dans un sous-dossier).
+Étapes : installation → `ruff` → données synthétiques → entraînement → `pytest`, puis
+construction de l'image Docker et démarrage d'essai de l'API. L'image est publiée sur
+`ghcr.io` uniquement pour un tag `v*`.
+
+Le workflow est `/.github/workflows/delaywatch-ci.yml`, à la **racine du dépôt** : GitHub ne lit
+pas ceux des sous-dossiers.
 
 ## Déploiement et retour arrière
 
@@ -158,13 +183,17 @@ Le dossier `deploy/` permet de déployer **sans Python ni code source** :
 
 ```powershell
 cd deploy
-Copy-Item .env.example .env     # régler DELAYWATCH_IMAGE, la clé, la base
+Copy-Item .env.example .env     # régler DELAYWATCH_IMAGE, la clé et le mot de passe
+# copier le dossier models/ entraîné dans deploy/models/
 docker compose up -d
 ```
 
 La version en service est une ligne du `.env` :
-`DELAYWATCH_IMAGE=ghcr.io/<owner>/delaywatch:v0.5.0`. Retour arrière : remettre le tag
-précédent puis `docker compose up -d` (cf. `docs/adr/006-deploiement.md`).
+`DELAYWATCH_IMAGE=ghcr.io/<owner>/delaywatch:v0.1.0`. Retour arrière : remettre le tag
+précédent, puis `docker compose up -d` (cf. `docs/adr/006-deploiement.md`).
+
+L'interface n'a pas de page de connexion : ne pas l'ouvrir au réseau sans proxy avec
+authentification et HTTPS (cf. `docs/adr/003-securite.md`).
 
 ## Structure du projet
 

@@ -7,6 +7,12 @@ viennent de `models/classifier_info.json`, `models/regressor_info.json`,
 `reports/metrics.json` et `reports/acceptance.json` ; deux exécutions successives ont donné
 des résultats identiques (graine 42).
 
+> **Mise à jour du 20/12/2026** : pipeline rejoué sur une autre machine. Les modèles retenus et
+> les critères d'acceptation donnent exactement les mêmes chiffres. Seules les lignes XGBoost
+> ont changé légèrement (cause probable, non vérifiée : une version différente de la
+> bibliothèque) ; les tableaux ci-dessous contiennent les nouvelles valeurs. Le choix des
+> modèles, fait sur la validation, reste le même.
+
 ## 1. Protocole
 
 - Découpage temporel par date de commande : entraînement 2015–2016 (39 950 commandes),
@@ -51,7 +57,7 @@ des résultats identiques (graine 42).
 | Baseline taux mode × marché, seuil 0,5 | 0,50 | 0,6791 | 0,8377 | 0,5709 | 38,6 % | 0,7405 | — |
 | Régression logistique (alpha = 10) | 0,41 | 0,6992 | 0,7336 | 0,6678 | 51,6 % | 0,7391 | 0,7237 |
 | Forêt aléatoire (200 arbres, prof. 20, feuilles ≥ 10) | 0,42 | **0,6996** | 0,7117 | 0,6878 | 54,8 % | 0,7415 | 0,7237 |
-| XGBoost (300 arbres, prof. 4, lr 0,05) | 0,42 | 0,6981 | 0,7214 | 0,6764 | 53,1 % | 0,7398 | 0,7236 |
+| XGBoost (300 arbres, prof. 4, lr 0,05) | 0,42 | 0,6968 | 0,7211 | 0,6741 | 53,0 % | 0,7396 | 0,7235 |
 
 (Meilleure configuration de chaque famille ; toutes les configurations sont dans
 `models/classifier_info.json`. Écart entre les 8 configurations : F1 de 0,6884 à 0,6996.)
@@ -65,7 +71,7 @@ des résultats identiques (graine 42).
 | Baseline taux mode × marché, seuil 0,5 | 0,50 | 0,6715 | 0,8897 | 0,5392 | 34,9 % | 0,7477 | 3 467 | 503 |
 | Régression logistique | 0,41 | 0,7098 | 0,7248 | 0,6955 | 55,2 % | 0,7492 | 2 291 | 1 987 |
 | **Forêt aléatoire (retenue)** | 0,42 | 0,7148 | 0,6930 | 0,7379 | 61,3 % | 0,7473 | 1 972 | 2 459 |
-| XGBoost | 0,42 | 0,7135 | 0,6689 | 0,7645 | 65,8 % | 0,7429 | 1 772 | 2 847 |
+| XGBoost | 0,42 | 0,7156 | 0,6818 | 0,7529 | 63,6 % | 0,7450 | 1 859 | 2 644 |
 | Forêt aléatoire au seuil de réf. (0,34) | 0,34 | 0,7313 | 0,5774 | 0,9969 | 99,4 % | 0,7473 | — | — |
 
 Remarque : au seuil opérationnel appris sur la validation (0,40), la baseline mode × marché
@@ -94,9 +100,9 @@ d'information** (ADR 001).
 | Règle « préparation > 2 j » | — | 0,6534 | 0,6244 | 0,6853 | 0,5631 |
 | **Régression logistique (alpha = 10, retenue)** | 0,43 | 0,9780 | 0,9694 | 0,9867 | 0,9986 |
 | Forêt aléatoire | 0,51 | 0,9730 | 0,9978 | 0,9495 | 0,9983 |
-| XGBoost | 0,51 | 0,9740 | 0,9854 | 0,9628 | 0,9983 |
+| XGBoost | 0,25 | 0,9778 | 0,9585 | 0,9979 | 0,9984 |
 
-En validation, les 8 configurations donnent un F1 de 0,9775 à 0,9779. La règle de l'étude
+En validation, les 8 configurations donnent un F1 de 0,9771 à 0,9779. La règle de l'étude
 (« préparation > 2 jours ») fait moins bien que les modèles parce qu'elle ignore le délai
 promis ; « préparation > délai promis » reproduirait la cible sur 97,42 % des lignes.
 Variables les plus importantes : `prep_days` puis `scheduled_days`, ce qui confirme la fuite.
@@ -107,7 +113,7 @@ Variables les plus importantes : `prep_days` puis `scheduled_days`, ce qui confi
 |---|---|---|---|
 | **Baseline retard moyen par mode** | 0,9801 | **0,9823** | +0,004 |
 | Régression linéaire (retenue) | 0,9880 | 0,9940 | +0,004 |
-| XGBoost (300 arbres, prof. 4) | 0,9972 | 1,0041 | +0,033 |
+| XGBoost (300 arbres, prof. 4) | 0,9971 | 1,0063 | +0,042 |
 
 Variables de la variante A seulement (la variante B contiendrait la cible). Aucun modèle ne
 bat la baseline par mode : le retard en jours, comme le retard binaire, ne dépend en

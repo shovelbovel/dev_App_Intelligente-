@@ -25,6 +25,19 @@ def test_model_version_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
     assert tracking.model_version("abcdef0123456789") == "0.1.0+abcdef01"
 
 
+def test_model_version_ignores_tags_of_other_projects(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Dépôt partagé avec les TP : seuls les tags ``v*`` donnent la version du modèle."""
+    calls: list[tuple[str, ...]] = []
+
+    def fake_git(*args: str) -> str:
+        calls.append(args)
+        return "v0.1.0"
+
+    monkeypatch.setattr(tracking, "_git", fake_git)
+    assert tracking.model_version("abcdef0123456789") == "v0.1.0"
+    assert calls[0][calls[0].index("--match") + 1] == "v*"
+
+
 @pytest.mark.slow
 def test_run_logs_data_md5(tmp_project) -> None:
     import mlflow
