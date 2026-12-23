@@ -147,29 +147,62 @@ Dataset CSV ──> Préparation ──> Entraînement ──> API FastAPI ─�
         [ Docker Compose : API, interface et base dans des conteneurs ]
 ```
 
-### 6.1. Procédure de déploiement
+### 6.1. Ports, réseau et CORS
 
-1. Cloner le dépôt, puis `dvc pull` pour récupérer les données nettoyées et le modèle versionnés.
-2. Entraîner et enregistrer les modèles (classification + régression) dans MLflow (`make train`), ou charger la dernière version validée.
-3. Lancer `docker compose up` : API, interface et base PostgreSQL.
-4. Vérifier `/health` et la documentation `/docs` de l'API, puis lancer `pytest`.
-5. Nouvelle version du modèle : validation sur le test temporel, promotion dans MLflow, redémarrage de l'API. Retour arrière possible vers la version précédente.
+| Service | Port | Accessible depuis |
+|---|---|---|
+| `ui` (Streamlit) | 8501 | La machine locale (`127.0.0.1`) |
+| `api` (FastAPI) | 8000 | La machine locale ; l'interface l'appelle par `http://api:8000` |
+| `db` (PostgreSQL 16) | 5432 | Les conteneurs seulement, aucun port publié |
+
+- **CORS** : seules les origines de `DELAYWATCH_CORS_ORIGINS` (par défaut
+  `http://localhost:8501`) peuvent appeler l'API depuis un navigateur, en GET et POST.
+- L'interface ne reçoit que l'adresse et la clé de l'API : elle n'accède jamais à la base.
+
+### 6.2. Intégration continue
+
+À chaque modification du projet, GitHub Actions installe le paquet, vérifie le style (ruff),
+génère des données **synthétiques**, entraîne les modèles, lance les tests, puis construit
+l'image et vérifie que l'API démarre avec le modèle. L'image n'est publiée sur ghcr.io que pour
+un tag `v*`. Les vraies données ne sont jamais présentes dans la CI.
+
+### 6.3. Procédure de déploiement
+
+1. Entraîner les modèles : `dvc repro`, ou `dvc pull` si un stockage distant est configuré.
+2. Copier `deploy/compose.yaml`, un `.env` rempli et le dossier `models/` sur le serveur ;
+   ni Python ni code source ne sont nécessaires.
+3. Lancer `docker compose up -d` : API, interface et base PostgreSQL.
+4. Vérifier `/health` (modèle chargé, base joignable) et `/docs`.
+5. Nouvelle version : changer `DELAYWATCH_IMAGE` dans `.env`, puis relancer la commande.
+   Retour arrière : remettre l'ancien tag (ADR 006).
+
+### 6.4. Surveillance
+
+- **En place** : journal des requêtes et des prédictions (sans clé ni donnée personnelle),
+  `/health`, et `/stats` (volume, taux d'alerte par marché, latence).
+- **Phase 5** : `python -m delaywatch.drift` compare les dernières prédictions aux statistiques
+  de l'entraînement (`models/reference_stats.json`), à partir de 30 prédictions : moyennes des
+  variables numériques, parts des modes d'expédition et des marchés (seuil : 0,5 écart-type),
+  part de catégories inconnues (seuil : 10 %) et taux d'alerte par marché. Au-delà, le message
+  est « DÉRIVE » ; le rapport est repris par `/stats` et la page « Pilotage ». Résultats : rapport
+  de validation, §8.
 
 ## 7. Choix technologiques (après la séance 5)
 
-| Besoin | Outil | Justification |
-|---|---|---|
-| Analyse des données | Python, pandas, NumPy, Matplotlib | Exploration de 180 500 lignes × 53 colonnes |
-| Machine Learning | scikit-learn, XGBoost ou LightGBM, SHAP | Classification + régression tabulaires et explicabilité |
-| Prétraitement sans fuite | Pipeline scikit-learn | Encodages appris sur l'entraînement seulement ; exclusion structurelle des colonnes post-livraison |
-| Suivi | Git, DVC, MLflow | Versions des données (nettoyées des colonnes personnelles), des expériences et des modèles |
-| API | FastAPI, Pydantic | Endpoint `/predict` validé — le schéma Pydantic refuse toute variable post-livraison ; documentation OpenAPI |
-| Sécurité | Clé API ou JWT, limite de débit | Accès réservé, abus limités |
-| Tests | pytest | Prétraitement, modèles et API (dont test anti-fuite du schéma) |
-| Interface | Streamlit | Tableau de bord rapide à construire |
-| Base de données | PostgreSQL | Commandes, prédictions et décisions |
-| Déploiement | Docker, Docker Compose | Lancement reproductible |
-| RAG optionnel (+2) | Index vectoriel + LLM | Procédures logistiques fictives, réponses avec sources |
+| Besoin | Outil | Contrainte du projet | Ce à quoi on renonce |
+|---|---|---|---|
+| Analyse des données | Python, pandas, NumPy, Matplotlib | 180 500 lignes × 53 colonnes tiennent en mémoire sur un PC | Le traitement distribué (Spark), inutile à ce volume |
+| Machine Learning | scikit-learn, XGBoost, SHAP | Données tabulaires ; chaque alerte doit être expliquée | Les réseaux de neurones, plus lourds et moins lisibles ; LightGBM, non essayé |
+| Prétraitement sans fuite | Pipeline scikit-learn | Encodages appris sur l'entraînement seulement ; colonnes post-livraison refusées | Des transformations libres écrites hors du pipeline |
+| Suivi | Git, DVC, MLflow | Résultats reproductibles à cinq personnes, sans données dans Git | La simplicité d'un dossier partagé ; un stockage DVC distant reste à configurer |
+| API | FastAPI, Pydantic | Refuser toute variable post-livraison ; documentation automatique | L'administration et les comptes utilisateurs fournis par Django |
+| Sécurité | Clé d'API, limite de débit (`limits`) | Un seul client, l'interface | Les droits par utilisateur (JWT) et un compteur partagé entre plusieurs instances |
+| Tests et qualité | pytest, ruff | Prouver l'absence de fuite à chaque modification | Du temps : la suite entraîne de petits modèles |
+| Interface | Streamlit | Tableau de bord réalisable en une semaine, en Python | Une interface sur mesure et la gestion des connexions |
+| Base de données | PostgreSQL 16 | Garder prédictions et décisions pour l'audit | La simplicité de SQLite, gardée pour les tests |
+| Déploiement | Docker, Docker Compose, ghcr.io | Même démarrage partout, retour arrière en une ligne | La montée en charge automatique (Kubernetes) |
+| Intégration continue | GitHub Actions | Le code est déjà sur GitHub | L'indépendance vis-à-vis de GitHub |
+| RAG optionnel (+2) | TF-IDF par défaut, LLM optionnel | Fonctionner hors ligne, sans envoyer de donnée client | Des réponses rédigées, si aucun LLM n'est configuré |
 
 ## 8. Risques, éthique, confidentialité
 
@@ -179,7 +212,7 @@ Dataset CSV ──> Préparation ──> Entraînement ──> API FastAPI ─�
 4. **Les données couvrent-elles tous les cas d'usage (lieux, périodes, populations) ?** Partiellement : trois ans et cinq marchés, ce qui couvre la saisonnalité annuelle — mais les volumes par marché sont inégaux, et des pays peu représentés auront des prédictions moins fiables ; c'est une entreprise fictive unique, au catalogue limité (articles de sport, vêtements, électronique).
 5. **Quelle erreur coûte le plus, et à qui ?** Le faux négatif (client perdu, promesse rompue) ; mais le faux positif a ici un coût réel (surclassement payant), d'où un seuil réglé sur le F1 et non sur le recall seul.
 6. **Qui valide les décisions, et peut les corriger ?** Le responsable logistique : le système propose un surclassement ou une priorisation, l'humain décide et note l'action prise.
-7. **Des données sortent-elles de l'organisation (API externe) ?** Non par défaut. Un LLM externe pour le RAG ne reçoit que les procédures, jamais les commandes ni aucune donnée client.
+7. **Des données sortent-elles de l'organisation (API externe) ?** Non par défaut : sans `RAG_LLM_API_KEY`, l'assistant reste en mode extractif, sans appel externe. Avec une clé, le LLM reçoit la question de l'utilisateur et les extraits de procédures retrouvés, jamais les commandes ni les journaux. Une question qui semble contenir un identifiant, un e-mail ou un téléphone n'est pas envoyée (filtre heuristique, pas une garantie). L'interface demande de ne saisir ni nom ni adresse, car ils ne sont pas détectables de façon fiable. Les conditions de conservation du fournisseur s'appliquent (`avancement.md`, étape 15).
 8. **Comment le système pourrait-il être détourné ?** Requêtes massives sur l'API ; manipulation des priorités d'entrepôt ; usage du score pour discriminer des marchés ou refuser des ventes dans certaines régions. Mesures : authentification, validation des entrées, limite de débit, journal d'audit, et suivi du taux d'alerte par marché pour détecter un biais géographique.
 
 ## 9. Limites et hors périmètre

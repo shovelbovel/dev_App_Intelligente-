@@ -171,41 +171,41 @@
       },
       "xgboost": {
         "operational": {
-          "f1": 0.7135,
-          "precision": 0.6689,
-          "recall": 0.7645,
-          "roc_auc": 0.7429,
-          "alert_rate": 0.6579,
-          "accuracy": 0.6466,
+          "f1": 0.7156,
+          "precision": 0.6818,
+          "recall": 0.7529,
+          "roc_auc": 0.745,
+          "alert_rate": 0.6357,
+          "accuracy": 0.6555,
           "threshold": 0.42,
           "confusion": {
-            "tn": 2700,
-            "fp": 2847,
-            "fn": 1772,
-            "tp": 5752
+            "tn": 2903,
+            "fp": 2644,
+            "fn": 1859,
+            "tp": 5665
           },
           "cost": {
-            "retards_manques": 1772,
-            "fausses_alertes": 2847
+            "retards_manques": 1859,
+            "fausses_alertes": 2644
           }
         },
         "reference": {
-          "f1": 0.7308,
-          "precision": 0.5759,
-          "recall": 0.9996,
-          "roc_auc": 0.7429,
-          "alert_rate": 0.9992,
-          "accuracy": 0.576,
-          "threshold": 0.28,
+          "f1": 0.7307,
+          "precision": 0.5757,
+          "recall": 1.0,
+          "roc_auc": 0.745,
+          "alert_rate": 0.9999,
+          "accuracy": 0.5757,
+          "threshold": 0.27,
           "confusion": {
-            "tn": 8,
-            "fp": 5539,
-            "fn": 3,
-            "tp": 7521
+            "tn": 1,
+            "fp": 5546,
+            "fn": 0,
+            "tp": 7524
           },
           "cost": {
-            "retards_manques": 3,
-            "fausses_alertes": 5539
+            "retards_manques": 0,
+            "fausses_alertes": 5546
           }
         }
       }
@@ -458,41 +458,41 @@
       },
       "xgboost": {
         "operational": {
-          "f1": 0.974,
-          "precision": 0.9854,
-          "recall": 0.9628,
-          "roc_auc": 0.9983,
-          "alert_rate": 0.5624,
-          "accuracy": 0.9704,
-          "threshold": 0.51,
+          "f1": 0.9778,
+          "precision": 0.9585,
+          "recall": 0.9979,
+          "roc_auc": 0.9984,
+          "alert_rate": 0.5993,
+          "accuracy": 0.9739,
+          "threshold": 0.25,
           "confusion": {
-            "tn": 5440,
-            "fp": 107,
-            "fn": 280,
-            "tp": 7244
+            "tn": 5222,
+            "fp": 325,
+            "fn": 16,
+            "tp": 7508
           },
           "cost": {
-            "retards_manques": 280,
-            "fausses_alertes": 107
+            "retards_manques": 16,
+            "fausses_alertes": 325
           }
         },
         "reference": {
-          "f1": 0.974,
-          "precision": 0.9854,
-          "recall": 0.9628,
-          "roc_auc": 0.9983,
-          "alert_rate": 0.5624,
-          "accuracy": 0.9704,
-          "threshold": 0.51,
+          "f1": 0.9778,
+          "precision": 0.9585,
+          "recall": 0.9979,
+          "roc_auc": 0.9984,
+          "alert_rate": 0.5993,
+          "accuracy": 0.9739,
+          "threshold": 0.25,
           "confusion": {
-            "tn": 5440,
-            "fp": 107,
-            "fn": 280,
-            "tp": 7244
+            "tn": 5222,
+            "fp": 325,
+            "fn": 16,
+            "tp": 7508
           },
           "cost": {
-            "retards_manques": 280,
-            "fausses_alertes": 107
+            "retards_manques": 16,
+            "fausses_alertes": 325
           }
         }
       }
@@ -568,8 +568,8 @@
         "bias": 0.004
       },
       "xgboost": {
-        "mae": 1.0041,
-        "bias": 0.0327
+        "mae": 1.0063,
+        "bias": 0.042
       }
     },
     "per_market": {

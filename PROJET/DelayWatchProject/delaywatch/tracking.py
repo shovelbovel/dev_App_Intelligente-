@@ -76,8 +76,12 @@ def git_commit() -> str | None:
 
 
 def model_version(data_md5: str) -> str:
-    """Version du modèle : ``git describe`` si disponible, sinon ``<version>+<md5 court>``."""
-    return _git("describe", "--tags", "--always", "--dirty") or f"{__version__}+{data_md5[:8]}"
+    """Version du modèle : dernier tag ``v*`` si disponible, sinon ``<version>+<md5 court>``.
+
+    Seuls les tags ``v*`` comptent : le dépôt est partagé avec les TP (tags ``tp2``, ``tp6``…).
+    """
+    described = _git("describe", "--tags", "--match", "v*", "--dirty")
+    return described or f"{__version__}+{data_md5[:8]}"
 
 
 def write_json(path: Path, payload: Any) -> Path:

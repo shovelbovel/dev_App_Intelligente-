@@ -1,0 +1,3 @@
+# Mêmes fins de ligne (LF) sur toutes les machines : DVC compare le MD5 des fichiers de code,
+# un passage LF -> CRLF sous Windows ferait croire à une modification.
+* text=auto eol=lf

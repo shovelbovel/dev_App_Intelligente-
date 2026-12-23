@@ -1,0 +1,61 @@
+# Déploiement sans Python ni code source : seuls ce fichier, .env et models/ sont nécessaires.
+#   Copy-Item .env.example .env      (puis régler l'image, la clé et le mot de passe)
+#   docker compose up -d
+# Retour arrière : remettre l'ancien tag dans DELAYWATCH_IMAGE, puis `docker compose up -d`
+# (cf. docs/adr/006-deploiement.md).
+name: delaywatch-prod
+
+services:
+  api:
+    image: ${DELAYWATCH_IMAGE:?definir DELAYWATCH_IMAGE dans .env}
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    volumes:
+      - ./models:/app/models:ro
+      - api_logs:/app/logs
+    ports:
+      - "${DELAYWATCH_BIND:-127.0.0.1}:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  ui:
+    image: ${DELAYWATCH_IMAGE:?definir DELAYWATCH_IMAGE dans .env}
+    command: ["streamlit", "run", "ui/app.py", "--server.port", "8501", "--server.address", "0.0.0.0"]
+    environment:
+      DELAYWATCH_API_URL: http://api:8000
+      DELAYWATCH_API_KEY: ${DELAYWATCH_API_KEY:?definir DELAYWATCH_API_KEY dans .env}
+    ports:
+      - "${DELAYWATCH_BIND:-127.0.0.1}:8501:8501"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      retries: 5
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?definir POSTGRES_USER dans .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?definir POSTGRES_PASSWORD dans .env}
+      POSTGRES_DB: ${POSTGRES_DB:?definir POSTGRES_DB dans .env}
+    # Pas de init.sql ici : l'API crée les tables absentes au démarrage.
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  db_data:
+  api_logs:

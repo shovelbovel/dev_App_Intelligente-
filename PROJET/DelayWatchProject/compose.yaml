@@ -1,0 +1,66 @@
+# Développement : construit l'image locale et lance api + ui + db.
+#   Copy-Item .env.example .env      (puis changer la clé et le mot de passe)
+#   docker compose up -d --build
+# Déploiement sans code source : voir deploy/compose.yaml.
+name: delaywatch
+
+services:
+  api:
+    build: .
+    image: delaywatch:dev
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    # Sous Linux, le dossier ./logs doit être inscriptible par cet utilisateur :
+    # mettre DELAYWATCH_UID / DELAYWATCH_GID à la sortie de `id -u` / `id -g` dans .env.
+    user: "${DELAYWATCH_UID:-10001}:${DELAYWATCH_GID:-10001}"
+    volumes:
+      - ./models:/app/models:ro
+      - ./logs:/app/logs
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  ui:
+    image: delaywatch:dev
+    pull_policy: never   # image construite par le service api, jamais téléchargée
+    command: ["streamlit", "run", "ui/app.py", "--server.port", "8501", "--server.address", "0.0.0.0"]
+    # Seulement l'adresse et la clé de l'API : l'interface n'a pas accès à la base.
+    environment:
+      DELAYWATCH_API_URL: http://api:8000
+      DELAYWATCH_API_KEY: ${DELAYWATCH_API_KEY:?definir DELAYWATCH_API_KEY dans .env}
+    ports:
+      - "127.0.0.1:8501:8501"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      retries: 5
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?definir POSTGRES_USER dans .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?definir POSTGRES_PASSWORD dans .env}
+      POSTGRES_DB: ${POSTGRES_DB:?definir POSTGRES_DB dans .env}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./delaywatch/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    # Pas de port publié : la base n'est joignable que par les autres conteneurs.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  db_data:

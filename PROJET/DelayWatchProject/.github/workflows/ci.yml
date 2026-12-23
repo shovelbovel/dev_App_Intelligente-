@@ -1,0 +1,2 @@
+# Ce fichier n'est pas exécuté : GitHub ne lit les workflows qu'à la racine du dépôt.
+# La CI du projet se trouve dans /.github/workflows/delaywatch-ci.yml.
