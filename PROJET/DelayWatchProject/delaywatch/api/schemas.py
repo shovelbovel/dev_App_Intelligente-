@@ -6,6 +6,10 @@ aucune donnée personnelle. ``extra="forbid"`` : un champ inconnu est refusé (H
 
 Variante : si ``shipping_date`` est fournie, l'API utilise la variante B (expédition),
 sinon la variante A (validation de la commande).
+
+Assistant procédures (phase 7) : ``AssistantRequest`` ne contient que la question (même règle
+``extra="forbid"``) ; la réponse ``AssistantResponse`` cite ses sources, des extraits de
+procédures logistiques **fictives**.
 """
 
 from __future__ import annotations
@@ -21,6 +25,10 @@ PaymentType = Literal["DEBIT", "TRANSFER", "CASH", "PAYMENT"]
 CustomerSegment = Literal["Consumer", "Corporate", "Home Office"]
 Action = Literal["upgrade_shipping", "prioritize_warehouse", "notify_customer", "no_action"]
 VariantName = Literal["A", "B"]
+AssistantMode = Literal["extractive", "generative"]
+
+#: Longueur maximale d'une question posée à l'assistant procédures (caractères).
+QUESTION_MAX_CHARS = 500
 
 PREDICT_EXAMPLE: dict[str, Any] = {
     "order_ref": "CMD-2018-0042",
@@ -191,6 +199,10 @@ class HealthResponse(BaseModel):
     model_loaded: bool
     model_version: str | None
     db_reachable: bool
+    assistant_available: bool = Field(
+        description="Index des procédures chargé (assistant facultatif : sans effet sur "
+        "« status »)."
+    )
 
 
 class ModelInfoResponse(BaseModel):
@@ -226,4 +238,59 @@ class StatsResponse(BaseModel):
     latency_ms_p95: float | None = Field(description="Latence p95 de /predict (ms).")
     drift: dict[str, Any] | None = Field(
         default=None, description="Dernier résultat de dérive (phase 5)."
+    )
+
+
+# ---------------------------------------------------------------------------
+# Assistant procédures (phase 7)
+# ---------------------------------------------------------------------------
+
+
+class AssistantRequest(_Input):
+    """Question sur les procédures logistiques fictives.
+
+    Seule la question est acceptée (tout autre champ : HTTP 422). Elle ne doit contenir
+    aucune donnée de commande ni de client : en mode génératif, elle est envoyée au modèle
+    de langage avec les seuls extraits retrouvés (sauf si elle semble contenir un
+    identifiant, un e-mail ou un téléphone).
+    """
+
+    model_config = ConfigDict(
+        json_schema_extra={"examples": [{"question": "Comment rembourser les frais de port ?"}]}
+    )
+
+    question: str = Field(
+        min_length=3,
+        max_length=QUESTION_MAX_CHARS,
+        description="Question en français (espaces de début et de fin ignorés).",
+    )
+
+
+class AssistantSource(BaseModel):
+    """Passage d'une procédure fictive retenu comme source de la réponse."""
+
+    doc: str = Field(description="Fichier de la procédure (dossier data/rag_docs).")
+    title: str = Field(description="Titre de la procédure.")
+    section: str | None = Field(description="Section du passage (None : introduction).")
+    passage: str = Field(description="Texte du passage.")
+    score: float = Field(ge=0, le=1, description="Similarité cosinus avec la question.")
+
+
+class AssistantResponse(BaseModel):
+    """Réponse de l'assistant procédures et ses sources (rangées par score décroissant)."""
+
+    answer: str
+    mode: AssistantMode = Field(
+        description="extractive : passages les plus proches, sans modèle de langage ; "
+        "generative : réponse rédigée par le modèle à partir des seuls passages cités."
+    )
+    sources: list[AssistantSource] = Field(
+        description="Passages utilisés (liste vide si aucune procédure ne correspond)."
+    )
+    llm_model: str | None = Field(
+        default=None, description="Modèle de langage qui a rédigé la réponse (mode génératif)."
+    )
+    notice: str | None = Field(
+        default=None,
+        description="Avertissement (mode génératif indisponible, question non envoyée…).",
     )

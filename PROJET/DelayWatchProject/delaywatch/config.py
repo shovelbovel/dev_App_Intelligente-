@@ -322,10 +322,81 @@ class ClusteringParams(_Strict):
 class DriftParams(_Strict):
     min_requests: int
     mean_shift_threshold: float
+    #: Part maximale des prédictions récentes dont la catégorie de produit est absente de
+    #: l'entraînement (phase 5) ; au-delà, dérive signalée.
+    new_category_share_max: float = Field(ge=0.0, le=1.0)
 
 
 class ApiParams(_Strict):
     version_prefix: str
+
+
+RagBackend = Literal["tfidf", "embeddings"]
+LlmEffort = Literal["low", "medium", "high", "xhigh", "max"]
+
+
+class RagLlmParams(_Strict):
+    """Mode génératif de l'assistant procédures (phase 7).
+
+    Utilisé seulement si ``RAG_LLM_API_KEY`` est définie : le modèle de langage (Claude
+    d'Anthropic) ne reçoit que la question et les extraits de procédures retrouvés.
+    """
+
+    model: str = Field(min_length=1)
+    effort: LlmEffort
+    max_tokens: int = Field(gt=0)
+    #: Attente maximale d'un appel au modèle (secondes).
+    timeout_seconds: float = Field(gt=0)
+    #: Nouvelles tentatives du client en cas d'erreur transitoire (0 : aucune).
+    max_retries: int = Field(ge=0)
+
+
+class RagParams(_Strict):
+    """Assistant procédures (phase 7) : documents, index de recherche et réponse.
+
+    L'attente maximale du serveur auprès du modèle de langage,
+    ``llm.timeout_seconds * (llm.max_retries + 1)``, doit rester strictement inférieure à
+    ``answer_timeout_seconds`` : le serveur répond (au besoin en mode extractif) avant que
+    le client cesse d'attendre. Ce budget est un minimum : avec ``llm.max_retries`` > 0,
+    chaque nouvelle tentative peut en plus attendre le délai ``Retry-After`` demandé par le
+    service (non plafonné par le SDK), d'où ``max_retries: 0`` dans ``params.yaml``.
+    """
+
+    docs_dir: Path
+    #: Sous-dossier du dossier des modèles où l'index est écrit (``models/rag_index``).
+    index_subdir: str = Field(min_length=1)
+    backend: RagBackend
+    embedding_model: str = Field(min_length=1)
+    chunk_max_words: int = Field(gt=0)
+    chunk_overlap_words: int = Field(ge=0)
+    top_k: int = Field(gt=0)
+    #: Score cosinus minimal d'un passage pour être retenu comme source.
+    min_score: float = Field(ge=0.0, le=1.0)
+    #: Attente maximale du client (interface) pour ``POST /v1/assistant`` (secondes).
+    answer_timeout_seconds: float = Field(gt=0)
+    llm: RagLlmParams
+
+    @model_validator(mode="after")
+    def _check_values(self) -> RagParams:
+        if self.chunk_overlap_words >= self.chunk_max_words:
+            raise ValueError(
+                "rag.chunk_overlap_words doit être strictement inférieur à rag.chunk_max_words."
+            )
+        subdir = Path(self.index_subdir)
+        if subdir.is_absolute() or subdir.anchor or ".." in subdir.parts:
+            raise ValueError(
+                "rag.index_subdir doit être un sous-dossier relatif du dossier des modèles."
+            )
+        llm_budget = self.llm.timeout_seconds * (self.llm.max_retries + 1)
+        if llm_budget >= self.answer_timeout_seconds:
+            raise ValueError(
+                "rag.llm.timeout_seconds * (rag.llm.max_retries + 1) "
+                f"({llm_budget:g} s) doit être strictement inférieur à "
+                f"rag.answer_timeout_seconds ({self.answer_timeout_seconds:g} s) : le serveur "
+                "doit répondre (au besoin en mode extractif) avant que le client cesse "
+                "d'attendre."
+            )
+        return self
 
 
 class Params(_Strict):
@@ -343,6 +414,7 @@ class Params(_Strict):
     clustering: ClusteringParams
     drift: DriftParams
     api: ApiParams
+    rag: RagParams
 
     def resolve(self, path: Path) -> Path:
         """Rend un chemin de ``params.yaml`` absolu par rapport à la racine du projet."""

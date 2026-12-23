@@ -166,6 +166,268 @@ Journal des étapes réalisées sur la structure du projet.
   (préfixe `/v1`) et de `models/` ; la réponse contient aussi `computation_ms` et `warning`.
 - Reste : phases 4 à 8.
 
+## Étape 13 — Phase 4 : client, CLI et interface Streamlit (21/12/2026, personne 2)
+> L'étape 12 (phases 6 et 8) est celle de la personne 3, sur sa branche
+> `personne-3/phases-6-8` ; cette branche-ci (`personne-2/phases-4-5-7`) part de `main`.
+- **Environnement** : Python 3.12 obligatoire — `scikit-learn>=1.10` ne s'installe pas en
+  3.11, alors que le `pyproject.toml` de `main` indique encore `>=3.11` (déjà corrigé sur la
+  branche de la personne 3).
+- `delaywatch/client.py` : `DelayWatchClient` (httpx) — `health`, `predict(payload)`,
+  `predictions(only_alerts, limit, market, shipping_mode)`, `prediction(id)`, `decide`,
+  `stats`, `model_info` ; `from_settings()` (variables `DELAYWATCH_*` ou `.env`) ; préfixe
+  `/v1` lu dans `params.yaml`. Toute erreur devient `APIError` en français (API injoignable,
+  délai dépassé, 4xx/5xx avec le détail de l'API, clé non ASCII, NaN ou infini), sans jamais
+  la clé. Dates, scalaires NumPy/pandas et `NaT` (→ `null`) sont convertis, pour la
+  simulation de la phase 5.
+- `delaywatch/labels.py` (nouveau) : libellés français des champs, des variables et des
+  actions, partagés par l'interface et la CLI (aucun nom technique anglais affiché seul).
+- `delaywatch/cli.py` : `delaywatch-predict` remplace l'ébauche. `--json` et/ou une option
+  par champ de `PredictRequest` (les options l'emportent) ; validation locale par le schéma,
+  messages français ; sortie texte (virgule décimale, facteurs en français, avertissement de
+  la variante B) ou `--format json`. Sortie forcée en UTF-8 (accents corrects sous Windows).
+  Codes de sortie : 0 ; 1 = erreur de l'API ; 2 = saisie ou configuration invalide (dont
+  `.env` non UTF-8, `params.yaml` illisible, clé non ASCII) ; 130 = Ctrl+C. Jamais de trace
+  Python ni de clé affichée (valeurs des options mal tapées masquées, abréviations refusées).
+- `ui/app.py` : interface en français qui ne passe que par `DelayWatchClient` :
+  - « File des commandes à risque » : filtres (marché, mode, alertes, nombre), tableau trié
+    par priorité, lignes de la variante B signalées, détail et décision (enregistrée même si
+    la commande sort de la file rechargée ; formulaire propre à chaque prédiction) ;
+  - « Nouvelle commande » : formulaire (bornes lues dans le schéma), résultat avec les champs
+    du critère d'acceptation (probabilité, alerte et seuil opérationnel, retard estimé,
+    variante, priorité, 3 facteurs, version du modèle, temps de calcul), avertissement visible
+    pour B, décision ;
+  - « Pilotage » : indicateurs de `/stats`, taux d'alerte par marché, résultat de dérive
+    (`drift_latest.json`, phase 5) ou la commande à lancer s'il n'existe pas encore ;
+  - erreurs affichées en français sans trace (barre latérale comprise), horodatages de l'API
+    affichés en UTC, texte venu de l'API échappé avant l'affichage Markdown.
+- **Tests** : `test_client.py` (faux transport httpx et API en mémoire), `test_cli.py` et
+  `test_labels.py` (nouveaux), `test_ui.py` (`streamlit.testing.v1.AppTest`),
+  `test_package.py` complété (commande installée, UTF-8 forcé, API injoignable sans ouvrir de
+  socket). Aucun accès réseau ; les tests ne lisent pas le `.env` local.
+- **Revue** : 29 constats confirmés, dont 5 moyens (décision perdue ou appliquée à la mauvaise
+  commande, état de l'API hors du filet de sécurité, clé accentuée, trace Python sur un
+  `.env` non UTF-8). Tous corrigés avec un test de non-régression, puis revérifiés.
+- **Écarts entre le code et le prompt** (le code existant fait foi) : `/stats` est à la racine,
+  pas sous `/v1` ; la route `GET /v1/predictions/{id}` (en plus du prompt) sert au détail ;
+  la réponse contient aussi `computation_ms` et `warning`, affichés ; `tests/test_cli.py` et
+  `tests/test_labels.py` s'ajoutent aux fichiers de test prévus.
+- Résultats : ruff propre ; **514 tests verts, 1 ignoré** (CSV DataCo réel absent), en
+  ≈ 2 min 20 (`test_client.py` 199, `test_cli.py` 77, `test_ui.py` 62, `test_labels.py` 42,
+  `test_package.py` 5).
+- Non vérifié : l'interface n'a pas été ouverte à la main avec les vrais modèles (CSV DataCo
+  absent de `data/raw/`, `dvc repro` pas encore lancé).
+- Reste : phase 5 (statistiques de référence, dérive, simulation), phase 7 (RAG), passation
+  vers la personne 3.
+
+## Étape 14 — Phase 5 : surveillance de la dérive et simulation (21/12/2026, personne 2)
+- **Statistiques de référence** : `train_classifier.run` écrit aussi
+  `models/reference_stats.json` (un appel en fin de `run`, plus deux lignes qui gardent le
+  meilleur pipeline A et son seuil). Contenu, calculé sur l'entraînement : moyennes et
+  écarts-types de `scheduled_days`, `quantity_total`, `order_total`, `sales`, `n_items` ;
+  parts des modes d'expédition et des marchés ; catégories de produit connues. Par marché :
+  taux de retard réel de l'entraînement et taux d'alerte de la variante A sur la validation
+  (seuil opérationnel). Agrégats seulement, aucune ligne ni donnée personnelle.
+  `dvc.yaml` : fichier ajouté aux sorties de `train_classifier`, `delaywatch/drift.py` à ses
+  dépendances.
+- **Paramètres** (modification minimale de `config.py`) : nouvelle clé
+  `drift.new_category_share_max: 0.10` dans `params.yaml` et champ correspondant dans
+  `DriftParams`. Les trois seuils de la dérive sont lus dans `params.yaml`.
+- `delaywatch/drift.py` lit `logs/predictions.jsonl` (format de la phase 3, inchangé) :
+  - écart normalisé |moyenne récente − moyenne de référence| / écart-type de référence sur
+    les 5 variables numériques ;
+  - même formule pour la part de chaque mode d'expédition et de chaque marché (écart-type
+    √(p(1−p))) ;
+  - part des commandes dont la catégorie de produit est absente de l'entraînement ;
+  - taux d'alerte par marché (variante A seulement, la B fuit), comparé au taux de
+    validation du marché s'il compte au moins `min_requests` commandes, sinon au taux de
+    validation global ;
+  - moins de `min_requests` (30) prédictions : « Pas assez de requêtes », pas de verdict ;
+    un écart au-delà de 0,5 (ou plus de 10 % de catégories inconnues) : message « DÉRIVE ».
+
+  Rapport `logs/drift_latest.json`, repris tel quel par `/stats` et la page « Pilotage ».
+  Écriture atomique, avec de nouveaux essais sous Windows si l'API lit le fichier au même
+  moment. Commande : `python -m delaywatch.drift [--log] [--reference] [--out] [--last N]`,
+  code 0 si le rapport est écrit, 2 si un fichier ou la configuration est invalide (message
+  français, jamais de trace).
+- `delaywatch/simulate.py` : `python -m delaywatch.simulate --n 100 [--shift]
+  [--source test|val|train|synthetic] [--b-share PART] [--seed GRAINE]`. Les commandes sont
+  tirées de la partie de test, ou du générateur synthétique si elle est absente, et envoyées
+  par `DelayWatchClient` (champs du schéma seulement). `--shift` : montants × 3 et 50 % de
+  commandes en Same Day. Sous limite de débit (429), la simulation attend la durée
+  `Retry-After` de l'API et s'arrête si elle est trop longue. À la fin, elle affiche la
+  commande de dérive, en local et sous Docker Compose.
+- `delaywatch/console.py` (nouveau) : outils communs aux commandes (analyseur d'options en
+  français, sortie UTF-8, nombres à la française), sortis de `cli.py` ; l'entraînement
+  n'importe plus le client HTTP. `delaywatch/client.py` : `APIError.retry_after`.
+- **Tests** : `test_monitoring.py` couvre les 4 cas du prompt (moins de 30 prédictions :
+  pas de verdict ; même distribution : pas de dérive ; décalage : « DÉRIVE » ; journaux avec
+  les clés attendues, sans champ interdit ni clé d'API), les seuils, les cas limites, la
+  commande, `/stats` et la page « Pilotage ». `test_simulate.py` est nouveau. La chaîne
+  complète simulation → dérive → `/stats` → interface est testée.
+- **Revue** : 16 constats confirmés, dont 5 moyens (trace Python sur une configuration
+  invalide ou sur des montants énormes, attente sans fin sous limite de débit, commande de
+  dérive fausse avec le `.env` de Docker, seuils non testés). Tous corrigés avec un test,
+  puis revérifiés.
+- **Seuils, à reprendre dans l'ADR 006** : `min_requests` 30 et `mean_shift_threshold` 0,5
+  viennent du prompt (un écart d'un demi écart-type). `new_category_share_max` 0,10 est un
+  ajout : le modèle ignore les catégories inconnues (encodage « inconnu »), donc au-delà
+  d'une commande sur dix, une part notable des prédictions repose sur une information
+  incomplète.
+- **Limites connues** :
+  - le taux d'alerte par marché n'est fiable que si la validation est grande. Sur les
+    données synthétiques des tests (84 commandes de validation), il donne de fausses
+    alertes ; c'est pourquoi le test « pas de dérive » simule depuis la validation. Sur
+    DataCo, la validation compte 9 876 commandes ;
+  - sur les vraies données, la partie de test (source par défaut de la simulation) ne
+    contient que l'Europe et l'Asie-Pacifique, et 21 catégories absentes de l'entraînement
+    (`docs/choix-modele.md` §7). Une simulation sans `--shift` signalera donc probablement
+    déjà une dérive (parts de marché, nouvelles catégories) : c'est une vraie dérive des
+    données. Non vérifié, faute du CSV réel ;
+  - le message 429 de l'API est en partie en anglais (« 3 per 1 hour », `security.py`,
+    phase 3, non modifié). La simulation affiche son propre message ; la CLI et l'interface
+    reprennent celui de l'API.
+- **Écarts entre le code et le prompt** : `test_simulate.py` s'ajoute aux tests prévus ;
+  `reference_stats.json` contient aussi les taux de retard et d'alerte par marché,
+  nécessaires au suivi des alertes par marché ; la simulation a des options en plus
+  (`--source`, `--b-share`, `--shift-factor`, `--same-day-share`, `--timeout`).
+- Résultats : ruff propre ; **618 tests verts, 1 ignoré** (CSV DataCo réel absent), en
+  ≈ 3 min 20 (`test_monitoring.py` 52, `test_simulate.py` 43).
+- Non vérifié : `dvc repro` et les statistiques de référence réelles (CSV DataCo absent) ;
+  `dvc.lock` sera mis à jour au prochain `dvc repro`, car l'étape `train_classifier` a
+  changé.
+- Reste : phase 7 (RAG), passation vers la personne 3.
+
+## Étape 15 — Phase 7 : assistant procédures (RAG) (23/12/2026, personne 2)
+- **Documents** : 8 procédures logistiques **fictives** en français dans `data/rag_docs/`
+  (surclassement, priorisation en entrepôt, notification client, retards par marché,
+  remboursement des frais de port, escalade, utilisation des alertes, confidentialité des
+  données client). Chacune est marquée « Document fictif ». Aucune entreprise, personne,
+  adresse ni métrique de modèle réelle : les procédures renvoient au « seuil opérationnel
+  affiché par DelayWatch » sans citer de valeur.
+- `delaywatch/rag/index.py` : lecture des documents (titre, sections `##`), découpage en
+  passages (120 mots, recouvrement de 20), index TF-IDF hors ligne par défaut (mots
+  racinisés et n-grammes de caractères, sans accents ni mots vides). Backend `embeddings`
+  (sentence-transformers + FAISS, extra `rag`) en option. Index écrit dans
+  `models/rag_index/` (ignoré par Git) ; commande `python -m delaywatch.rag.index`
+  (8 documents, 42 passages) ; étape DVC `rag_index`. Un index absent ou corrompu donne une
+  erreur française (`RagIndexError`), jamais une trace.
+- `delaywatch/rag/assistant.py` : `answer(question)` → `{answer, mode, sources[doc, title,
+  section, passage, score], llm_model, notice}`. Les sources sont toujours présentes dès
+  qu'un passage atteint `rag.min_score` ; sinon « aucune procédure ne correspond », sources
+  vides, aucun appel au modèle.
+  - **Mode extractif** (défaut, sans clé) : la réponse cite le meilleur passage.
+  - **Mode génératif** (seulement si `RAG_LLM_API_KEY` est définie et l'extra `llm`
+    installé) : Claude (`claude-opus-5-6`, SDK officiel `anthropic`) reçoit **uniquement**
+    la question et les extraits retrouvés. Effort `medium`, repli côté serveur activé
+    (`fallbacks="default"`) si le modèle refuse, aucune nouvelle tentative
+    (`max_retries: 0`). Toute panne (clé refusée, 429, délai, refus, réponse tronquée)
+    donne la réponse extractive avec un avertissement.
+  - **Garde-fou « données personnelles »** (heuristique, pas une garantie) : une question
+    qui semble contenir un identifiant (« commande 4521 », « n° 9876 », « #4521 »,
+    « CMD-2018-0042 », UUID, nombre de 5 chiffres ou plus), un e-mail ou un téléphone
+    n'est pas envoyée au modèle. Les noms et adresses postales ne sont pas détectables de
+    façon fiable : l'interface demande de n'en saisir aucun.
+  - La question et les clés ne sont jamais journalisées. Le journal DEBUG du SDK, qui
+    écrirait le corps des requêtes, est limité à INFO.
+- **API** : `POST /v1/assistant` derrière la même clé et la même limite de débit que les
+  autres routes ; 503 en français si l'index est absent. `/health` gagne le champ
+  `assistant_available`. Une erreur au chargement de l'assistant ne bloque jamais le
+  démarrage de l'API.
+- **Client et interface** : `DelayWatchClient.assistant()` attend jusqu'à
+  `rag.answer_timeout_seconds` (100 s). Page « Assistant procédures » affichée seulement si
+  `/health` indique `assistant_available` ; elle affiche l'avertissement sur les données,
+  la réponse échappée (ni lien masqué, ni image, ni lien automatique), le mode et les
+  sources.
+- **Modifications minimales hors phase 7, toutes additives** :
+  - section `rag` de `params.yaml` ;
+  - `RagParams` et `RagLlmParams` dans `config.py`, avec un contrôle : temps du modèle ×
+    (nouvelles tentatives + 1) < attente du client ;
+  - champ `HealthResponse.assistant_available` et une ligne de `test_api.py::test_health` ;
+  - fixture automatique de `tests/conftest.py`, qui vide `RAG_LLM_API_KEY` et le cache de
+    `get_settings()` : aucun test n'appelle un modèle externe ;
+  - extra `llm` (`anthropic`) dans `pyproject.toml` et `requirements.txt` ;
+    `.env.example` reformulé.
+- **Calibrage de `rag.min_score` = 0,13** (mesuré).
+  - Sur 26 questions de procédure, le bon document est en tête et le meilleur score est
+    ≥ 0,150. Sur 14 questions hors sujet, le meilleur score est ≤ 0,112. Avant correction
+    de la norme des termes inconnus, les deux groupes se chevauchaient (0,131 contre 0,172).
+  - Ces mesures portent sur les seules questions de calibrage. Sur des questions
+    nouvelles, les deux erreurs restent possibles : « Quelle heure est-il ? » obtient 0,26
+    (passage hors sujet retenu) et « Que signifie une alerte ? » 0,12 (aucune procédure).
+    C'est une limite d'un index TF-IDF.
+- **Tests** : `test_rag_index.py` 152, `test_rag_assistant.py` 127,
+  `test_api_assistant.py` 32, `test_rag_e2e.py` 2 (des documents réels à la page Streamlit,
+  en mode extractif et génératif avec un faux client Claude), plus des ajouts dans
+  `test_client.py`, `test_ui.py` et `test_config.py`. Les 3 questions connues du prompt
+  trouvent le bon document ; les sources sont toujours présentes.
+- **Revue** : 17 constats confirmés, tous corrigés avec un test, puis revérifiés.
+  - Garde-fou trop étroit : les identifiants de moins de 5 chiffres passaient. Il était
+    aussi trop large : les dates et « COVID-19 » étaient bloqués.
+  - La procédure de confidentialité promettait de filtrer les noms et adresses.
+  - Un index corrompu pouvait empêcher l'API de démarrer.
+  - Le SDK pouvait attendre un `Retry-After` sans plafond.
+  - Des liens automatiques s'affichaient dans l'interface.
+  - Le cache de réglages était hors de la fixture de test.
+- **Non vérifié** :
+  - le mode génératif n'a jamais appelé la vraie API Anthropic (testé avec un faux client
+    et le vrai SDK sur un transport simulé) ;
+  - le backend `embeddings` n'est testé qu'avec de faux modules ;
+  - `dvc.lock` n'a pas d'entrée `rag_index` (pas de `dvc repro`).
+- **Remarques** :
+  - Claude Opus 5.6 exige une conservation des données de 30 jours côté Anthropic (pas
+    de « zero data retention »).
+  - `docs/etude-de-conception.md` l. 182 affirme encore qu'aucune donnée client n'est
+    jamais envoyée au LLM ; à reformuler comme ci-dessus (document de phase 0, non
+    modifié).
+- **Écarts entre le code et le prompt** :
+  - la réponse contient aussi `mode`, `llm_model` et `notice`, et chaque source porte
+    `title`, `section` et `score` ;
+  - `/health` expose `assistant_available` pour masquer la page ;
+  - 8 documents au lieu de 6 au minimum.
+- Résultats : ruff propre ; **993 tests verts, 1 ignoré** (CSV DataCo réel absent), en
+  ≈ 5 min 50.
+- Reste : passation vers la personne 3.
+
+## Passation vers la personne 3 (23/12/2026, personne 2)
+- **Fait** :
+  - phase 4 : client Python, CLI et interface Streamlit en français ;
+  - phase 5 : statistiques de référence, dérive et simulation ;
+  - phase 7 : assistant procédures (RAG).
+
+  Les détails sont aux étapes 13 à 15. Ruff est propre ; 993 tests verts, 1 ignoré (CSV
+  DataCo réel absent).
+- **Lancer en local** (venv Python 3.12, `pip install -e ".[dev,mlops,notebook]"`, `.env`
+  copié depuis `.env.example` avec une vraie `DELAYWATCH_API_KEY`) :
+  - API : `make api` (`uvicorn delaywatch.api.main:app --port 8000`) ;
+  - interface : `make ui` (`streamlit run ui/app.py --server.port 8501`) ; elle lit
+    `DELAYWATCH_API_URL` et `DELAYWATCH_API_KEY` ;
+  - simulation : `make simulate` ou `python -m delaywatch.simulate --n 100 [--shift]` ;
+  - dérive : `make drift` ou `python -m delaywatch.drift` ; le rapport
+    `logs/drift_latest.json` est repris par `/stats` ;
+  - index RAG : `python -m delaywatch.rag.index` (ou l'étape DVC `rag_index`) ; question
+    en ligne de commande : `python -m delaywatch.rag.assistant "question"`.
+- **Fichiers à compléter par la personne 3** (`Dockerfile` et `compose.yaml` sont vides) :
+  - l'image de l'API doit contenir `params.yaml`, lu à l'exécution (seuils, dérive, RAG),
+    et accéder à `models/` en volume : `models/reference_stats.json` pour la dérive,
+    `models/rag_index/` pour l'assistant ;
+  - le service interface doit embarquer `ui/` et recevoir `DELAYWATCH_API_URL=http://api:8000`
+    et `DELAYWATCH_API_KEY` ;
+  - mode génératif de l'assistant (facultatif) : ajouter `anthropic>=2.24` à
+    `requirements-docker.txt` et transmettre `RAG_LLM_API_KEY` au service API. Sans cela,
+    l'assistant reste en mode extractif ;
+  - dérive sous Docker : `docker compose exec api python -m delaywatch.drift` ;
+  - index RAG : à construire avant le démarrage (`python -m delaywatch.rag.index`) ou dans
+    l'image ; une cible `make rag-index` peut être ajoutée au `Makefile`.
+- **Problèmes connus** :
+  - CSV DataCo absent : `dvc repro` n'a pas été lancé. `dvc.lock` est donc à régénérer
+    (étapes `train_classifier` et `rag_index` modifiées ou nouvelles), et les vraies
+    statistiques de référence restent à produire ;
+  - les seuils de dérive sont à reprendre dans l'ADR 006 (étape 14) ;
+  - le message 429 de `security.py` est en partie en anglais (« 3 per 1 hour ») ;
+  - `docs/etude-de-conception.md` l. 182 est à reformuler (étape 15) ;
+  - le mode génératif n'a pas été essayé contre la vraie API Anthropic ;
+  - le backend `embeddings` n'est testé qu'avec de faux modules.
+
 ## Prochaines étapes
 - [ ] Remplir les fichiers de configuration (`.gitignore`, `requirements.txt`, `pyproject.toml`, `compose.yaml`, `Dockerfile`).
 - [ ] Mettre à jour l'étude de conception : ports et CORS en §6, contrainte et renoncement pour chaque outil en §7, CI/surveillance/déploiement.

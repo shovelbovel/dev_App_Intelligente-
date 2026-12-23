@@ -50,6 +50,7 @@ stages:
       - delaywatch/models/baselines.py
       - delaywatch/models/threshold.py
       - delaywatch/data/features.py
+      - delaywatch/drift.py
     params:
       - seed
       - model.classifier_candidates
@@ -63,6 +64,8 @@ stages:
       - ${paths.models_dir}/background_B.parquet
       - ${paths.models_dir}/candidates_classifier
       - ${paths.models_dir}/classifier_info.json:
+          cache: false
+      - ${paths.models_dir}/reference_stats.json:
           cache: false
     plots:
       - ${paths.reports_dir}/figures/threshold_curve_A.png:
@@ -152,4 +155,20 @@ stages:
       - ${paths.reports_dir}/figures/importance_A.png:
           cache: false
       - ${paths.reports_dir}/figures/importance_B.png:
+          cache: false
+
+  rag_index:
+    cmd: python -m delaywatch.rag.index
+    deps:
+      - ${rag.docs_dir}
+      - delaywatch/rag/index.py
+    params:
+      - rag.docs_dir
+      - rag.index_subdir
+      - rag.backend
+      - rag.embedding_model
+      - rag.chunk_max_words
+      - rag.chunk_overlap_words
+    outs:
+      - ${paths.models_dir}/${rag.index_subdir}:
           cache: false
