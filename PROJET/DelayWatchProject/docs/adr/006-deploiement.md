@@ -1,7 +1,7 @@
 # ADR 006 · Déploiement, retour arrière et seuil de dérive
 
-**Statut :** accepté pour le déploiement ; seuil de dérive **à confirmer après la phase 5** ·
-**Date :** 20/12/2026
+**Statut :** accepté (seuil de dérive confirmé le 23/12/2026) ·
+**Date :** 20/12/2026, complété le 23/12/2026
 
 ## Contexte
 
@@ -42,7 +42,8 @@ pas quelle version tourne.
 
 ## Décision 4 · Seuil de dérive
 
-`params.yaml` fixe `min_requests: 30` et `mean_shift_threshold: 0.5`. La mesure est
+`params.yaml` fixe `min_requests: 30`, `mean_shift_threshold: 0.5` et
+`new_category_share_max: 0.10` (ajouté en phase 5). La mesure est
 |moyenne récente − moyenne de référence| / écart-type de référence.
 
 Avec 30 commandes, la moyenne varie naturellement d'environ 1/√30 ≈ 0,18 écart-type. Le seuil
@@ -50,11 +51,13 @@ de 0,5 représente donc environ 2,7 fois cette variation : une fausse alerte est
 (≈ 0,6 % par variable, si la moyenne suit une loi normale), au prix d'une moindre sensibilité
 aux petites dérives.
 
-**À confirmer** : ce raisonnement est théorique. Il devra être vérifié avec
-`delaywatch/drift.py` et `delaywatch/simulate.py` (phase 5), non réalisés à ce jour.
+**Vérifié sur les vraies données** (rapport de validation, §8) : trois essais de 50 commandes
+tirées de l'entraînement ne donnent aucune alerte (écart maximal 0,24). Les commandes de la
+validation, du test et le trafic décalé (`--shift`) déclenchent « DÉRIVE ». Les seuils sont
+donc gardés.
 
-**Limite connue** : la dérive observée dans DataCo touche les **catégories de produits**
-(ADR 002). Une comparaison de moyennes numériques ne la détecte pas.
+La dérive des **catégories de produits** (ADR 002), invisible sur les moyennes, est suivie par
+la part de catégories absentes de l'entraînement (seuil 10 %) : 67 % sur le test.
 
 ## Coût
 

@@ -180,8 +180,12 @@ un tag `v*`. Les vraies données ne sont jamais présentes dans la CI.
 
 - **En place** : journal des requêtes et des prédictions (sans clé ni donnée personnelle),
   `/health`, et `/stats` (volume, taux d'alerte par marché, latence).
-- **Prévu en phase 5** : détection de dérive sur les moyennes des variables numériques, à partir
-  de 30 prédictions (seuil : 0,5 écart-type), avec le message « DÉRIVE ».
+- **Phase 5** : `python -m delaywatch.drift` compare les dernières prédictions aux statistiques
+  de l'entraînement (`models/reference_stats.json`), à partir de 30 prédictions : moyennes des
+  variables numériques, parts des modes d'expédition et des marchés (seuil : 0,5 écart-type),
+  part de catégories inconnues (seuil : 10 %) et taux d'alerte par marché. Au-delà, le message
+  est « DÉRIVE » ; le rapport est repris par `/stats` et la page « Pilotage ». Résultats : rapport
+  de validation, §8.
 
 ## 7. Choix technologiques (après la séance 5)
 
@@ -208,7 +212,7 @@ un tag `v*`. Les vraies données ne sont jamais présentes dans la CI.
 4. **Les données couvrent-elles tous les cas d'usage (lieux, périodes, populations) ?** Partiellement : trois ans et cinq marchés, ce qui couvre la saisonnalité annuelle — mais les volumes par marché sont inégaux, et des pays peu représentés auront des prédictions moins fiables ; c'est une entreprise fictive unique, au catalogue limité (articles de sport, vêtements, électronique).
 5. **Quelle erreur coûte le plus, et à qui ?** Le faux négatif (client perdu, promesse rompue) ; mais le faux positif a ici un coût réel (surclassement payant), d'où un seuil réglé sur le F1 et non sur le recall seul.
 6. **Qui valide les décisions, et peut les corriger ?** Le responsable logistique : le système propose un surclassement ou une priorisation, l'humain décide et note l'action prise.
-7. **Des données sortent-elles de l'organisation (API externe) ?** Non par défaut. Un LLM externe pour le RAG ne reçoit que les procédures, jamais les commandes ni aucune donnée client.
+7. **Des données sortent-elles de l'organisation (API externe) ?** Non par défaut : sans `RAG_LLM_API_KEY`, l'assistant reste en mode extractif, sans appel externe. Avec une clé, le LLM reçoit la question de l'utilisateur et les extraits de procédures retrouvés, jamais les commandes ni les journaux. Une question qui semble contenir un identifiant, un e-mail ou un téléphone n'est pas envoyée (filtre heuristique, pas une garantie). L'interface demande de ne saisir ni nom ni adresse, car ils ne sont pas détectables de façon fiable. Les conditions de conservation du fournisseur s'appliquent (`avancement.md`, étape 15).
 8. **Comment le système pourrait-il être détourné ?** Requêtes massives sur l'API ; manipulation des priorités d'entrepôt ; usage du score pour discriminer des marchés ou refuser des ventes dans certaines régions. Mesures : authentification, validation des entrées, limite de débit, journal d'audit, et suivi du taux d'alerte par marché pour détecter un biais géographique.
 
 ## 9. Limites et hors périmètre

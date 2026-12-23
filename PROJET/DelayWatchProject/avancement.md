@@ -488,10 +488,71 @@ Réalisé **avant** les phases 4, 5 et 7 (personne 2), encore vides : tout ce qu
   - le mode génératif n'a pas été essayé contre la vraie API Anthropic ;
   - le backend `embeddings` n'est testé qu'avec de faux modules.
 
+## Étape 16 — Assemblage des phases 4 à 8 (23/12/2026, personne 3)
+- **Fusion** : `main` (phases 4, 5 et 7 de la personne 2) fusionné dans
+  `personne-3/phases-6-8`. Deux conflits, résolus en gardant les deux parties : `.env.example`
+  (valeurs des conteneurs dans `compose.yaml`, commentaire RAG repris) et ce fichier (étape 12,
+  puis étapes 13 à 15). CI verte sur la fusion.
+- **`dvc repro` sur le vrai CSV** (MD5 `354eb3cd…`) : tout le pipeline est rejoué, car
+  `config.py` a changé. `dvc.lock` contient maintenant `rag_index` et `reference_stats.json`.
+  `reports/metrics.json` et `reports/acceptance.json` sont **identiques** à ceux de l'étape 12.
+- **Docker** : `anthropic>=2.24` ajouté à `requirements-docker.txt`, pour le mode génératif
+  facultatif de l'assistant ; sans `RAG_LLM_API_KEY`, l'assistant reste extractif. Avec les vrais
+  modèles, les trois services sont `healthy` et `/health` indique `assistant_available: true`.
+- **Interface dans Docker** : parcours des 4 pages avec `streamlit.testing`, lancé dans le
+  conteneur `ui` contre `http://api:8000`, sans aucune erreur. Nouvelle commande : risque 78,4 %,
+  alerte (seuil 42 %), retard estimé 2,0 jours, variante A, version `0.1.0+72440eaa`.
+  « Pilotage » affiche les statistiques et la dérive. L'assistant répond avec la procédure de
+  surclassement.
+- **Assistant (API)** : bonne procédure trouvée (score 0,40). Question hors sujet ou avec un
+  numéro de commande : « Aucune procédure ne correspond », sans source. Sans clé : 401. Les
+  questions n'apparaissent ni dans `logs/` ni dans les journaux du conteneur.
+- **Seuil de dérive confirmé** (ADR 006, rapport de validation §8) : 0 alerte sur 3 × 50
+  commandes de l'entraînement (écart max 0,24). « DÉRIVE » sur la validation (parts de marché,
+  LATAM 1,65), sur le test (7 indicateurs, 67 % de catégories inconnues) et avec `--shift`.
+  Les alertes de la validation et du test sont de vraies dérives : le découpage est chronologique.
+- **Incident non expliqué** : une simulation de 100 commandes s'est bloquée après une réponse
+  429, sans nouvelle requête pendant 17 minutes, et a été arrêtée. La cause n'est pas trouvée :
+  le code attend au plus 100 s. Les essais suivants, par lots de 50 (sous la limite de 60 par
+  minute), se sont déroulés normalement.
+- **Docker Desktop** : la VM n'a pas démarré (`unable to allocate 7168 MB`) ; mémoire ramenée à
+  4 Go, ce qui suffit. Ajouté au tableau des problèmes du README.
+- **Documentation** : README (état, composants, surveillance sous Docker, dossier `models/`
+  complet), rapport de validation (§8 dérive, limites), ADR 006 (statut accepté), étude de
+  conception (§6.4 et §8 Q7 : en mode génératif, la question de l'utilisateur part chez le
+  fournisseur du LLM).
+- **Résultats** : ruff propre ; **1011 tests verts, 0 ignoré** (vrai CSV et Docker présents).
+- **Non fait** : message 429 en partie en anglais (`security.py`, phase 3, non modifié) ; mode
+  génératif non essayé avec une vraie clé ; aucun stockage DVC distant configuré.
+
+## Livraison finale (23/12/2026) — checklist §5 de `docs/DelayWatch_prompt.md`
+- [x] Fichiers remplis. Restent vides, volontairement : les `.gitkeep` et les `__init__.py` de
+  `api`, `data`, `db`, `models` et `tests` (marqueurs de paquet Python).
+- [x] `ruff check .` : 0 erreur ; `pytest -q` : 1011 verts, 0 ignoré.
+- [x] Pipeline sur l'échantillon synthétique dans la CI, `dvc repro` sur le vrai CSV en local.
+- [x] Aucune colonne de fuite ni personnelle dans les variables, le schéma de l'API, la base
+  et les journaux (`test_schema_no_leak.py`, `test_security.py`, `test_monitoring.py`).
+- [x] Fuite de la variante B vérifiée et documentée (ADR 001, rapport §7).
+- [x] Seuil choisi sur la validation, test utilisé une fois, `reports/acceptance.json` produit.
+  **Échecs reportés tels quels** : F1 A 0,7313 < 0,75 ; gain +0,0006 ; MAE 0,994 contre 0,9823
+  pour la référence ; B 0,978 atteint grâce à la fuite.
+- [x] API : `/health`, `/v1/predict`, `/v1/predictions`, `/v1/decisions`, `/v1/model-info`,
+  `/stats`, `/docs`, ainsi que `/v1/assistant` ; `X-API-Key`, limite de débit, CORS, journal.
+- [x] L'interface affiche le risque, le retard estimé, la variante, les variables connues, la
+  version du modèle et le temps de calcul.
+- [x] `docker compose up` lance api, ui et db ; l'interface joint l'API à `http://api:8000`.
+- [x] CI valide (verte sur les commits `b29f4ed`, `1135424` et `4065228`) ; l'image n'est publiée
+  que sur un tag `v*`.
+- [x] Déploiement depuis `deploy/` sans code source ; retour arrière par une ligne du `.env`
+  (essayé à l'étape 12).
+- [x] ADR 000 à 006, `choix-modele.md`, `rapport-validation.md`, README et `avancement.md` en
+  français, avec des chiffres réels uniquement.
+
 ## Prochaines étapes
-- [ ] Phases 4, 5 et 7 (personne 2).
-- [ ] Vérifier la première exécution de la CI sur GitHub.
-- [ ] Configurer un stockage DVC distant.
-- [ ] Après la phase 5 : confirmer le seuil de dérive (ADR 006) et mettre à jour le rapport.
-- [ ] Après la phase 4 : test complet de l'interface dans Docker.
-- [ ] Livraison finale : checklist §5 de `docs/DelayWatch_prompt.md`, puis tag `v0.1.0`.
+- [x] Phases 4, 5 et 7 (personne 2).
+- [x] Vérifier la première exécution de la CI sur GitHub.
+- [ ] Configurer un stockage DVC distant (`dvc remote add`, voir README).
+- [x] Après la phase 5 : confirmer le seuil de dérive (ADR 006) et mettre à jour le rapport.
+- [x] Après la phase 4 : test complet de l'interface dans Docker.
+- [ ] Pull request de `personne-3/phases-6-8` vers `main`, fusion, puis tag `v0.1.0`
+  (publication de l'image sur ghcr.io), avec l'accord du groupe.

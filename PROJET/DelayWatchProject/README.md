@@ -10,8 +10,8 @@ explicatifs), le responsable logistique décide.
 - Décisions d'architecture : [docs/adr/](docs/adr/)
 - Résultats et limites : [docs/rapport-validation.md](docs/rapport-validation.md)
 
-> État : projet en cours de construction, phase par phase (voir `avancement.md`). Les commandes
-> des phases non encore réalisées sont documentées ici à l'avance.
+> État : phases 0 à 8 réalisées (voir `avancement.md`). Les critères de performance ne sont pas
+> atteints : voir le [rapport de validation](docs/rapport-validation.md).
 
 ## Architecture
 
@@ -24,7 +24,9 @@ explicatifs), le responsable logistique décide.
 | `delaywatch/api/` | API FastAPI sécurisée (clé `X-API-Key`, limite de débit, CORS) |
 | `delaywatch/db/` | PostgreSQL : prédictions et décisions humaines |
 | `ui/app.py` | Tableau de bord Streamlit (passe uniquement par l'API) |
-| `delaywatch/drift.py` | Surveillance de dérive des entrées |
+| `delaywatch/client.py`, `delaywatch/cli.py` | Client Python et commande `delaywatch-predict` |
+| `delaywatch/drift.py`, `delaywatch/simulate.py` | Surveillance de dérive des entrées, simulation de trafic |
+| `delaywatch/rag/` | Assistant procédures : index TF-IDF de documents fictifs, LLM facultatif |
 
 Deux variantes de prédiction :
 
@@ -129,9 +131,10 @@ python -m streamlit run ui/app.py --server.port 8501              # make ui
 ```
 
 - Documentation de l'API : http://localhost:8000/docs
-- Interface : http://localhost:8501 (phase 4, `ui/app.py` encore vide)
+- Interface : http://localhost:8501 (file des commandes à risque, nouvelle commande, pilotage,
+  assistant procédures)
 
-Exemple d'appel avec la commande en ligne (phase 4, pas encore réalisée) :
+Exemple d'appel avec la commande en ligne :
 
 ```powershell
 delaywatch-predict --json commande.json --api-url http://localhost:8000
@@ -139,7 +142,8 @@ delaywatch-predict --json commande.json --api-url http://localhost:8000
 
 ## Docker
 
-Il faut un `.env` (voir Installation) et des modèles dans `models/` (voir Pipeline).
+Il faut un `.env` (voir Installation) et un dossier `models/` complet, produit par `dvc repro`
+(voir Pipeline) : modèles, `reference_stats.json` (dérive) et `rag_index/` (assistant).
 
 ```powershell
 docker compose up -d --build    # make up : api (8000), ui (8501), db (PostgreSQL)
@@ -155,9 +159,22 @@ ne sont ouverts que sur la machine locale et la base n'est pas exposée.
 | Problème | Solution |
 |---|---|
 | `/health` répond `degraded`, `/v1/predict` répond 503 | `models/` est vide : lancer `dvc repro` |
+| `/v1/assistant` répond 503, page « Assistant procédures » absente | `models/rag_index/` manque : `python -m delaywatch.rag.index`, puis `docker compose restart api` |
+| Docker Desktop : `unable to allocate … MB of RAM` | Pas assez de mémoire libre : baisser la mémoire de Docker (Settings > Resources, 4 Go suffisent) |
 | `error during connect … EOF` au premier lancement (Windows) | Docker Desktop vient d'autoriser un nouveau dossier partagé : relancer la commande (deux ou trois fois si besoin) |
 | `password authentication failed` | Le mot de passe a changé après la création de la base : remettre l'ancien |
 | `Permission denied` sur `/app/logs` (Linux) | Régler `DELAYWATCH_UID` et `DELAYWATCH_GID` dans `.env` |
+
+### Surveillance sous Docker
+
+```powershell
+python -m delaywatch.simulate --n 100 --source train   # trafic sans changement (make simulate)
+python -m delaywatch.simulate --n 100 --shift           # trafic décalé
+docker compose exec api python -m delaywatch.drift      # rapport logs/drift_latest.json, repris par /stats
+```
+
+La simulation lit `DELAYWATCH_API_URL` (ici `http://localhost:8000`) et `DELAYWATCH_API_KEY`.
+Les résultats sur les vraies données sont dans le [rapport de validation](docs/rapport-validation.md).
 
 ## Tests et qualité
 
@@ -184,7 +201,7 @@ Le dossier `deploy/` permet de déployer **sans Python ni code source** :
 ```powershell
 cd deploy
 Copy-Item .env.example .env     # régler DELAYWATCH_IMAGE, la clé et le mot de passe
-# copier le dossier models/ entraîné dans deploy/models/
+# copier le dossier models/ entraîné (avec rag_index/ et reference_stats.json) dans deploy/models/
 docker compose up -d
 ```
 

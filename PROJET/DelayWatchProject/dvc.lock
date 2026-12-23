@@ -9,8 +9,8 @@ stages:
       size: 95910149
     - path: delaywatch/config.py
       hash: md5
-      md5: e5869f724fa9cb831eec64c048a84881
-      size: 12802
+      md5: 8ec7660de12ae61d4cfb132e1bc1e1de
+      size: 16076
     - path: delaywatch/data/ingest.py
       hash: md5
       md5: 05a38b3d90d5ca441df9cc3105ec4451
@@ -104,6 +104,10 @@ stages:
       hash: md5
       md5: 38565bdddf48fb2a532f5b390063e9f2
       size: 5584
+    - path: delaywatch/drift.py
+      hash: md5
+      md5: 3ab254ea8de20f97ab7356905e275a46
+      size: 30381
     - path: delaywatch/models/baselines.py
       hash: md5
       md5: 44fcc2185eeb2af47dceb628961eb858
@@ -114,8 +118,8 @@ stages:
       size: 3979
     - path: delaywatch/models/train_classifier.py
       hash: md5
-      md5: 89770b309a53e90737a34c6362a2a52c
-      size: 13140
+      md5: f4f227cac5a8424eb3dae4883ab1bc01
+      size: 13553
     params:
       params.yaml:
         baseline_b:
@@ -178,8 +182,12 @@ stages:
       size: 10971
     - path: models/classifier_info.json
       hash: md5
-      md5: b5d95d571f1f0e7b7be171ca6a0fbca9
-      size: 21532
+      md5: 43e5e43ddb9a4ce884bf183fc959a65e
+      size: 21528
+    - path: models/reference_stats.json
+      hash: md5
+      md5: a7d3a294f0c28397426016e6454dba66
+      size: 2659
     - path: reports/figures/threshold_curve_A.png
       hash: md5
       md5: 6be9ae00c78dbfcad9e292f47584ec9c
@@ -256,8 +264,8 @@ stages:
       size: 8296
     - path: models/classifier_info.json
       hash: md5
-      md5: b5d95d571f1f0e7b7be171ca6a0fbca9
-      size: 21532
+      md5: 43e5e43ddb9a4ce884bf183fc959a65e
+      size: 21528
     - path: models/regressor_info.json
       hash: md5
       md5: fdc55e2df0f42bba3954e61cc7cd3657
@@ -265,7 +273,7 @@ stages:
     outs:
     - path: models/model_info.json
       hash: md5
-      md5: 33c1916d5b55150c852fcaf68c5f3e82
+      md5: 8c2aa5ad59a44c10a52de87e29515e14
       size: 3316
   cluster:
     cmd: python -m delaywatch.models.clustering
@@ -337,8 +345,8 @@ stages:
       size: 10971
     - path: models/classifier_info.json
       hash: md5
-      md5: b5d95d571f1f0e7b7be171ca6a0fbca9
-      size: 21532
+      md5: 43e5e43ddb9a4ce884bf183fc959a65e
+      size: 21528
     - path: models/regressor_info.json
       hash: md5
       md5: fdc55e2df0f42bba3954e61cc7cd3657
@@ -387,3 +395,30 @@ stages:
       hash: md5
       md5: 888ffc9b8c967d1982af4753db7c5282
       size: 14774
+  rag_index:
+    cmd: python -m delaywatch.rag.index
+    deps:
+    - path: data/rag_docs
+      hash: md5
+      md5: 03126acc224fc9f4f435d1ec2eec74cd.dir
+      size: 21822
+      nfiles: 9
+    - path: delaywatch/rag/index.py
+      hash: md5
+      md5: 8117e6835bfcffc96d4a2b634f72951c
+      size: 35429
+    params:
+      params.yaml:
+        rag.backend: tfidf
+        rag.chunk_max_words: 120
+        rag.chunk_overlap_words: 20
+        rag.docs_dir: data/rag_docs
+        rag.embedding_model: 
+          sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+        rag.index_subdir: rag_index
+    outs:
+    - path: models/rag_index
+      hash: md5
+      md5: e37bd0e88a3527fa5a3cae11491185cf.dir
+      size: 534176
+      nfiles: 3

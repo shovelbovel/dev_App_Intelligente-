@@ -1,7 +1,8 @@
 # Rapport de validation — DelayWatch
 
 Modèle `0.1.0+72440eaa`, entraîné et évalué le 14/12/2026 sur les vraies données DataCo, puis
-reproduit le 20/12/2026 sur une autre machine : mêmes résultats pour les modèles retenus.
+reproduit le 20/12/2026 puis le 23/12/2026 (après les phases 4, 5 et 7) sur une autre machine :
+mêmes résultats pour les modèles retenus.
 Sources des chiffres : `reports/metrics.json`, `reports/acceptance.json`,
 `reports/exploration_summary.json` et [choix-modele.md](choix-modele.md).
 
@@ -119,15 +120,44 @@ F1 de 0,978 et ROC-AUC de 0,999, **à ne pas utiliser comme preuve de qualité**
 préparation fourni au modèle est égal au délai réel de livraison sur 97,42 % des lignes. La
 variante B connaît donc presque la réponse. Voir l'[ADR 001](adr/001-donnees-et-fuites.md).
 
-## 8. Limites
+## 8. Surveillance de la dérive
+
+Mesures du 23/12/2026, avec l'API sous Docker et le modèle `0.1.0+72440eaa`. Chaque essai
+envoie des commandes avec `delaywatch/simulate.py`, puis calcule la dérive sur les dernières
+prédictions avec `delaywatch/drift.py`. Les références sont `models/reference_stats.json`, calculées sur
+l'entraînement (2015-2016). L'écart mesuré est |moyenne récente − moyenne de référence| /
+écart-type de référence, et le seuil vaut 0,5 (`params.yaml`, ADR 006).
+
+| Commandes envoyées | Nombre | Statut | Indicateurs au-delà de 0,5 | Plus grand écart |
+|---|---|---|---|---|
+| Entraînement, graines 1, 2 et 3 (sans changement) | 3 × 50 | pas de dérive (×3) | 0 | 0,24 (Same Day) |
+| Validation (1er semestre 2017) | 100 | DÉRIVE | 3 (parts de marché) | 1,65 (LATAM : 20 % → 87 %) |
+| Test (2e semestre 2017) | 100 | DÉRIVE | 7, plus 67 % de catégories inconnues | 1,02 (quantité totale) |
+| Validation avec `--shift` (montants × 3, 50 % Same Day) | 100 | DÉRIVE | 8, plus le taux d'alerte LATAM (54 % → 82 %) | 3,89 (ventes) |
+
+- **Pas de fausse alerte** dans les trois essais sans changement : le plus grand écart (0,24)
+  reste loin du seuil. Trois essais seulement : c'est une indication, pas une mesure du taux
+  de fausses alertes.
+- Les alertes sur la validation et le test sont **de vraies dérives** : le découpage est
+  chronologique, et la répartition des marchés change d'une période à l'autre (LATAM 20 % de
+  l'entraînement, 83 % de la validation ; le test ne contient que l'Europe et l'Asie-Pacifique).
+- La part de catégories inconnues détecte la dérive des catégories (ADR 002), que les seules
+  moyennes ne voyaient pas.
+- Le taux d'alerte par marché n'est comparé qu'à partir de 30 commandes du marché : il n'est
+  donc pas évalué sur de petits échantillons.
+
+## 9. Limites
 
 - Données d'une entreprise fictive, arrêtées début 2018, avec des délais en jours entiers.
 - Aucune information sur le transporteur, le stock, la météo ou le trafic.
 - Test limité à deux marchés ; 21 catégories de produits récentes absentes de l'entraînement.
 - Précision de 0,693 sur le test, juste sous le minimum de 0,70 visé sur la validation.
-- Surveillance de la dérive et interface non réalisées à la date de ce rapport.
+- La dérive est surveillée sur les entrées et le taux d'alerte, pas sur l'erreur réelle : le
+  vrai retard n'est connu qu'après la livraison et ne revient pas dans le système.
+- Assistant procédures : documents fictifs ; en mode génératif, la question part chez le
+  fournisseur du LLM (filtre des identifiants heuristique, voir l'étude de conception §8).
 
-## 9. Suites possibles
+## 10. Suites possibles
 
 1. Obtenir des données plus riches : transporteur, stock, distance, événements de suivi.
 2. Obtenir la vraie date de remise au transporteur, puis réévaluer la variante B.
