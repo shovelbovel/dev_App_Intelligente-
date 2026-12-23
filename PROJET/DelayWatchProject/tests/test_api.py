@@ -34,6 +34,7 @@ def test_health(api_client: TestClient) -> None:
         "model_loaded": True,
         "model_version": body["model_version"],
         "db_reachable": True,
+        "assistant_available": False,
     }
     assert body["model_version"]
 

@@ -46,6 +46,7 @@ dev = [
     "pytest-cov>=5.0",
     "ruff>=0.6",
     "httpx>=0.27",
+    "anthropic>=2.24",   # tests de l'assistant : correspondance des erreurs du SDK
 ]
 mlops = [
     "dvc>=3.50",
@@ -58,6 +59,10 @@ notebook = [
 rag = [
     "sentence-transformers>=3.0",
     "faiss-cpu>=1.8",
+]
+# Assistant procédures, mode génératif (Claude d'Anthropic) : seulement si RAG_LLM_API_KEY est définie.
+llm = [
+    "anthropic>=2.24",
 ]
 
 [project.scripts]

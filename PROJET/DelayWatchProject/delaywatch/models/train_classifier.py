@@ -11,7 +11,8 @@ contrainte) est aussi enregistré pour les critères d'acceptation. Le test n'es
 Sorties : ``models/classifier_{A,B}.joblib`` (meilleur modèle),
 ``models/candidates_classifier/`` (meilleur de chaque famille, pour l'évaluation),
 ``models/background_{A,B}.parquet`` (échantillon pour les explications),
-``models/classifier_info.json``, courbes de seuil dans ``reports/figures/``.
+``models/classifier_info.json``, courbes de seuil dans ``reports/figures/``,
+``models/reference_stats.json`` (statistiques de référence de la surveillance, phase 5).
 
 Usage : ``python -m delaywatch.models.train_classifier --variant A|B|all``
 """
@@ -37,6 +38,7 @@ from xgboost import XGBClassifier
 from delaywatch.config import TARGET_CLASSIF, Variant, features_for, get_params
 from delaywatch.data.features import LeakageGuard, build_preprocessor
 from delaywatch.data.split import load_split
+from delaywatch.drift import write_reference_stats
 from delaywatch.models.baselines import (
     MajorityBaseline,
     PrepTimeRuleBaseline,
@@ -225,9 +227,12 @@ def run(
         info = {"variants": {}}  # données changées : les anciennes fiches ne valent plus
     info["data_md5"] = data_md5
 
+    model_a, threshold_a = None, None  # variante A : alertes de référence de la surveillance
     for variant in variants:
         result = train_variant(variant, train, val)
         best = result["best_entry"]
+        if variant == "A":
+            model_a, threshold_a = result["best"], best["threshold"]
         model_file = out_dir / f"classifier_{variant}.joblib"
         joblib.dump(result["best"], model_file)
         # Échantillon de référence (variables seules) pour les explications de l'API
@@ -281,6 +286,7 @@ def run(
                 log_artifacts([model_file, curve_png])
 
     write_json(out_dir / CLASSIFIER_INFO_FILE, info)
+    write_reference_stats(out_dir, train, val, data_md5, model_a, threshold_a)
     return info
 
 

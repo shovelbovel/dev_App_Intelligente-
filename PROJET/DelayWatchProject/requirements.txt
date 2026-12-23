@@ -30,6 +30,9 @@ httpx>=0.27
 # Interface
 streamlit>=1.38
 
+# Assistant procédures : mode génératif optionnel (Claude d'Anthropic, si RAG_LLM_API_KEY est définie)
+anthropic>=2.24
+
 # Configuration
 pyyaml>=6.0
 

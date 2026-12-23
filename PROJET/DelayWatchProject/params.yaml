@@ -69,6 +69,35 @@ clustering:
 drift:
   min_requests: 30
   mean_shift_threshold: 0.5    # choix documenté dans l'ADR 006 et le rapport
+  new_category_share_max: 0.10 # part max. de catégories de produit absentes de l'entraînement
 
 api:
   version_prefix: /v1
+
+rag:
+  # Assistant procédures (phase 7) : documents fictifs, index de recherche, réponse.
+  docs_dir: data/rag_docs            # procédures fictives (Markdown, versionnées dans Git)
+  index_subdir: rag_index            # sous-dossier du dossier des modèles : models/rag_index
+  backend: tfidf                     # tfidf (hors ligne, défaut) ou embeddings (extra « rag »)
+  embedding_model: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+  chunk_max_words: 120               # taille max. d'un passage (mots)
+  chunk_overlap_words: 20            # recouvrement entre passages d'une même section
+  top_k: 3                           # passages retournés comme sources
+  # Score minimal (cosinus) d'un passage pertinent, calibré sur l'index TF-IDF des procédures :
+  # 26 questions sur les procédures → meilleur score ≥ 0,150 (bon document en tête pour les
+  # 26) ; 14 questions hors sujet (météo, football, recette…) → meilleur score ≤ 0,112.
+  # Seuil placé entre les deux groupes (à recalibrer si les documents ou le backend changent).
+  # Mesures sur ces seules questions de calibration : sur des questions nouvelles, les deux
+  # erreurs restent possibles (« Quelle heure est-il ? » 0,26 → passage hors sujet retenu ;
+  # « Que signifie une alerte ? » 0,12 → aucune procédure), limite d'un index TF-IDF.
+  min_score: 0.13
+  answer_timeout_seconds: 100        # attente max. du client (interface) pour /v1/assistant
+  llm:                               # mode génératif (seulement si RAG_LLM_API_KEY est définie)
+    model: claude-opus-5-6
+    effort: medium                   # low | medium | high | xhigh | max
+    max_tokens: 8000
+    timeout_seconds: 40              # par appel au modèle
+    # 0 : pas de nouvelle tentative ; en cas d'échec (429, 529, délai), la réponse extractive
+    # avec avertissement sert de repli. Le SDK anthropic attendrait sinon le délai Retry-After
+    # du service, sans plafond, au-delà de answer_timeout_seconds.
+    max_retries: 0

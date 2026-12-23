@@ -6,7 +6,10 @@
   (``tmp_project``, ``prepared_project``) ;
 - API (phase 3) : ``trained_models_dir`` (petits modèles entraînés une fois par session sur
   l'échantillon synthétique), ``make_client`` (fabrique de ``TestClient`` avec SQLite et
-  journaux temporaires) et ``api_client`` (client prêt, clé ``TEST_API_KEY``).
+  journaux temporaires) et ``api_client`` (client prêt, clé ``TEST_API_KEY``) ;
+- assistant procédures (phase 7) : pour chaque test, ``RAG_LLM_API_KEY`` forcée à vide,
+  ``ANTHROPIC_API_KEY`` retirée et cache de ``get_settings()`` vidé avant et après
+  (``_no_llm_api_key``) : aucun test n'appelle un modèle de langage externe.
 """
 
 from __future__ import annotations
@@ -32,6 +35,26 @@ from delaywatch.data.sample import make_sample
 SAMPLE_ORDERS = 400
 SAMPLE_SEED = 0
 TEST_API_KEY = "cle-de-test-0123456789"
+
+
+@pytest.fixture(autouse=True)
+def _no_llm_api_key(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Aucun test n'appelle un modèle de langage externe : ``RAG_LLM_API_KEY`` est forcée à
+    vide (mode extractif) et ``ANTHROPIC_API_KEY`` (lue par défaut par le SDK ``anthropic``)
+    est retirée.
+
+    Une variable d'environnement vide l'emporte sur le fichier ``.env`` du développeur : une
+    vraie clé qui s'y trouverait n'est jamais lue. Le cache de ``get_settings()`` est vidé
+    avant et après chaque test : il a pu être rempli, avec la vraie clé, avant cette
+    fixture (import de ``delaywatch.api.main`` pendant la collecte, qui crée l'application).
+    Une valeur passée explicitement à ``Settings(rag_llm_api_key=...)`` reste prioritaire
+    (tests du mode génératif, avec un client factice).
+    """
+    monkeypatch.setenv("RAG_LLM_API_KEY", "")
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    config.get_settings.cache_clear()
+    yield
+    config.get_settings.cache_clear()
 
 
 @pytest.fixture(scope="session")
